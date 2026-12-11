@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nachtgekko</title>
+<meta name="claude:search" content="Nachtgekko is een 3D first-person verzorg-game in de browser. Je zorgt 's nachts voor je gekko's in je huis: sleutel pakken, terrarium openen, voeren voor munten, water geven en schoonmaken. In de gekko shop koop je eten en moeilijkere gekko's. Donkere sfeer met warm oranje lampen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap">
+<style>
+/* VOICE: spannend maar gezellig, nacht in je kamer
+   IDEA: een game-HUD die gloeit als een warmtelamp
+   PICTURE: de 3D-wereld zelf, vol scherm
+   COLOUR and TYPE: bijna zwart, warm oranje #ffb866, creme tekst, fel oranje alleen voor gevaar; Rajdhani
+   LAYOUT: klok links boven, munten en beten rechts boven, gekko-balken links onder, spullen rechts onder */
+:root{color-scheme:dark;--ink:#ffe3bd;--acc:#ffb866;--hot:#ff8a3c;--panel:rgba(20,10,4,.72);--line:rgba(255,184,102,.55)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#05070c;color:var(--ink);font:600 16px/1.35 Rajdhani,system-ui,sans-serif;overflow:hidden;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;pointer-events:none;z-index:2}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px}
+#clock{left:28px;top:22px}
+#clock b{display:block;font-size:40px;line-height:1}
+#clock span{color:var(--acc)}
+#money{right:28px;top:22px;text-align:right}
+#money b{font-size:34px;line-height:1}
+#money small{color:var(--acc);font-size:16px;margin-left:6px}
+#bites{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:8px}
+.bite{width:22px;height:6px;border-radius:3px;background:rgba(255,227,189,.25)}
+.bite.on{background:var(--hot);box-shadow:0 0 10px var(--hot)}
+#cross{left:50%;top:50%;width:20px;height:20px;margin:-10px;border:2px solid rgba(255,227,189,.75);border-radius:50%;transition:transform .15s}
+#cross.hit{transform:scale(1.4);border-color:var(--acc)}
+#prompt{left:50%;top:calc(50% + 40px);transform:translateX(-50%);display:none;align-items:center;gap:12px;padding:7px 16px 7px 7px;white-space:nowrap}
+.key{display:inline-grid;place-items:center;min-width:32px;height:32px;padding:0 6px;border:2px solid var(--acc);border-radius:4px;color:var(--acc);font-weight:700;font-size:17px}
+#prompt .t{font-size:20px}
+#prompt .s{color:var(--acc);font-size:15px}
+#prompt .row{display:flex;align-items:center;gap:8px}
+#tut{left:50%;top:22px;transform:translateX(-50%);width:min(500px,60vw);padding:12px 16px;display:none}
+#tut .h{display:flex;justify-content:space-between;color:var(--acc);font-size:15px;font-weight:700}
+#tut .m{font-size:21px;font-weight:700;line-height:1.2;margin:2px 0 8px}
+#tut .bar{display:flex;gap:4px}
+#tut .bar i{flex:1;height:3px;background:rgba(255,227,189,.25)}
+#tut .bar i.on{background:var(--hot)}
+#stats{left:28px;bottom:26px;width:min(360px,44vw);display:none;flex-direction:column;gap:9px}
+#stats .n{font-size:20px;font-weight:700}
+#stats .n span{color:var(--acc);font-weight:500}
+.st{display:grid;grid-template-columns:86px minmax(0,1fr) 46px;align-items:center;gap:10px}
+.st .tr{height:3px;background:rgba(255,227,189,.2)}
+.st .f{height:100%;background:var(--ink)}
+.st .f.low{background:var(--hot);box-shadow:0 0 8px var(--hot)}
+.st em{font-style:normal;text-align:right}
+#inv{right:28px;bottom:26px;display:flex;gap:8px}
+.slot{width:78px;height:64px;display:grid;place-items:center;text-align:center;font-size:14px;line-height:1.1;padding:4px}
+.slot b{display:block;font-size:20px}
+.slot.off{opacity:.35}
+#toast{left:50%;top:30%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px}
+.msg{padding:8px 18px;font-size:19px;animation:fade 2.6s forwards}
+.msg.big{font-size:44px;background:none;border:0;color:#ffd27a;text-shadow:0 0 20px rgba(255,170,60,.8)}
+.msg.bad{background:rgba(90,24,6,.9);border-color:var(--hot)}
+@keyframes fade{0%{opacity:0;transform:translateY(8px)}10%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+#timing{left:50%;top:calc(50% + 90px);transform:translateX(-50%);width:340px;padding:12px 14px;display:none;text-align:center}
+#timing .tr{position:relative;height:14px;margin-top:8px;background:rgba(255,227,189,.15)}
+#tz{position:absolute;top:0;bottom:0;background:rgba(255,184,102,.55)}
+#tm{position:absolute;top:-4px;bottom:-4px;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 8px #fff}
+#stress{left:28px;top:50%;transform:translateY(-50%);height:260px;width:60px;display:none;flex-direction:column;align-items:center;gap:6px;font-size:14px}
+#stress .tr{position:relative;flex:1;width:4px;background:linear-gradient(#ff5a2a,#ffb866 50%,rgba(255,227,189,.5))}
+#sm{position:absolute;left:-12px;width:28px;height:4px;background:var(--ink);box-shadow:0 0 10px var(--hot)}
+#flash{position:fixed;inset:0;background:rgba(200,20,0,.45);opacity:0;pointer-events:none;z-index:3;transition:opacity .5s}
+.screen{position:fixed;inset:0;z-index:5;display:none;align-items:center;justify-content:center;background:rgba(5,7,12,.72);padding:20px}
+.screen.show{display:flex}
+.card{width:min(560px,100%);padding:30px 34px;background:rgba(14,7,3,.94);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;gap:14px}
+.card h1{margin:0;font-size:clamp(44px,7vw,72px);line-height:.95}
+.card p{margin:0;font-size:19px;font-weight:500}
+.ctr{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center;font-size:17px}
+button{font:700 20px Rajdhani,sans-serif;height:52px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;padding:0 18px}
+button.pri{background:var(--acc);color:#1a0d04;border-color:var(--acc)}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.btns{display:flex;gap:10px;flex-wrap:wrap}.btns button{flex:1}
+#shopCard{width:min(620px,100%);max-height:calc(100vh - 40px);overflow:auto;gap:10px;padding:22px 26px}
+.tabs{display:flex;gap:6px}.tabs button{flex:1;height:44px;font-size:18px}
+.tabs button.on{background:var(--acc);color:#1a0d04}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:7px 14px;border:1px solid rgba(255,184,102,.25);border-radius:6px}
+.item .nm{font-size:20px;font-weight:700;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.item .ds{font-size:15px;font-weight:500;color:rgba(255,227,189,.8)}
+.dots{display:flex;gap:3px}.dots i{width:14px;height:4px;background:rgba(255,227,189,.25)}.dots i.on{background:var(--hot)}
+.item button{height:42px;font-size:17px}
+#loading{position:fixed;inset:0;display:grid;place-items:center;font-size:22px;z-index:6;background:#05070c}
+.hint{color:var(--acc);font-size:15px}
+@media(max-width:700px){#stats{display:none!important}#inv .slot{width:62px}}
+</style>
+</head>
+<body>
+<div id="loading">Nachtgekko laden…</div>
+<canvas id="c"></canvas>
+
+<div id="clock" class="hud"><b id="time">22:00</b><span id="place">Thuis · nacht</span></div>
+<div id="money" class="hud"><b id="coins">0</b><small>munten</small><div id="bites"><span>Beten</span><i class="bite"></i><i class="bite"></i><i class="bite"></i><span id="bitesN">0/3</span></div></div>
+<div id="cross" class="hud"></div>
+<div id="prompt" class="hud panel"></div>
+<div id="tut" class="hud panel"><div class="h"><span>Tutorial</span><span id="tutN"></span></div><div class="m" id="tutM"></div><div class="bar" id="tutBar"></div></div>
+<div id="stats" class="hud"></div>
+<div id="inv" class="hud"></div>
+<div id="toast" class="hud"></div>
+<div id="timing" class="hud panel"><div>Druk op <span class="key">E</span> als het streepje in het oranje vak is</div><div class="tr"><div id="tz"></div><div id="tm"></div></div></div>
+<div id="stress" class="hud"><span>Boos</span><div class="tr"><div id="sm"></div></div><span>Rustig</span></div>
+<div id="flash"></div>
+
+<div id="startScreen" class="screen show"><div class="card">
+<div class="hint">Een verzorg-avontuur in 3D · v1.0</div>
+<h1>Nachtgekko</h1>
+<p>Zorg voor je gekko's, verdien munten met voeren en koop steeds moeilijkere gekko's in de shop.</p>
+<div class="ctr"><span class="key">WASD</span><span>Lopen</span><span class="key">Muis</span><span>Rondkijken (werkt het niet? klik en sleep)</span><span class="key">E</span><span>Pakken, openen, oppakken</span><span class="key">F</span><span>Voeren (als je je gekko vasthoudt)</span><span class="key">Esc</span><span>Pauze</span></div>
+<div class="btns"><button class="pri" id="playBtn">Spelen</button><button id="newBtn">Nieuw spel</button></div>
+<p class="hint" id="saveNote"></p>
+</div></div>
+
+<div id="shopScreen" class="screen"><div class="card" id="shopCard">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h1 style="font-size:38px">Gekko shop</h1><b style="font-size:22px"><span id="shopCoins">0</span> <span class="hint">munten</span></b></div>
+<div class="tabs"><button data-tab="g" class="on">Gekko's</button><button data-tab="f">Eten</button><button data-tab="s">Verkopen</button></div>
+<div id="shopList" style="display:flex;flex-direction:column;gap:8px"></div>
+<p class="hint">Oranje streepjes = hoe moeilijk de gekko is. Een nieuwe gekko krijgt een eigen terrarium in je huis.</p>
+<button id="shopClose">Sluiten</button>
+</div></div>
+
+<div id="overScreen" class="screen"><div class="card" style="text-align:center;align-items:center;border-color:#ff5a2a">
+<div style="display:flex;gap:10px"><i class="bite on"></i><i class="bite on"></i><i class="bite on"></i></div>
+<h1>Game over</h1>
+<p id="overText">Je bent 3 keer gebeten.</p>
+<p class="hint">Je gekko's en munten blijven gewoon bij je. Pak ze rustig op en niet te vaak achter elkaar.</p>
+<div class="btns" style="width:100%"><button class="pri" id="againBtn">Opnieuw proberen</button></div>
+</div></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="./game.js"></script>
+</body>
+</html>
