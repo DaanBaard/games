@@ -46,6 +46,34 @@ button:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
 
 /* ---------- HUD ---------- */
 #hud{position:absolute;inset:0;pointer-events:none}
+/* v1.28 controls drawn instead of written (Poki: explain with images and gestures, not walls of text) */
+#moveHint{position:absolute;left:50%;bottom:calc(11% + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:26px;align-items:center;padding:14px 20px;border-radius:18px;background:var(--glass-strong);border:1px solid var(--line);animation:bannerIn .4s ease-out}
+.mhKeys{display:grid;grid-template-columns:repeat(3,40px);grid-template-rows:40px 40px;gap:5px}
+.mhKeys kbd{display:grid;place-items:center;border-radius:9px;background:#f2f7e8;color:#14260d;font:900 18px var(--display);box-shadow:0 4px 0 #8aa36a;animation:keyTap 2.4s infinite}
+.mhKeys .kw{grid-column:2;grid-row:1}.mhKeys .ka{grid-column:1;grid-row:2;animation-delay:.6s}.mhKeys .ks{grid-column:2;grid-row:2;animation-delay:1.2s}.mhKeys .kd{grid-column:3;grid-row:2;animation-delay:1.8s}
+@keyframes keyTap{0%,22%{background:var(--leaf);transform:translateY(3px);box-shadow:0 1px 0 #5c7d24}30%,100%{background:#f2f7e8;transform:none;box-shadow:0 4px 0 #8aa36a}}
+.mhMouse svg{width:84px;height:52px;display:block}.mhMouse .mm{animation:mouseSlide 1.6s ease-in-out infinite alternate}.mhMouse .mb{animation:mouseClick 1.6s infinite}
+@keyframes mouseSlide{from{transform:translateX(-7px)}to{transform:translateX(7px)}}@keyframes mouseClick{0%,40%{opacity:0}50%,80%{opacity:1}}
+#moveHint.noKeys .mhKeys{display:none}
+#joyHint{position:absolute;left:calc(26px + env(safe-area-inset-left,0px));bottom:calc(26px + env(safe-area-inset-bottom,0px));width:128px;height:128px;border-radius:50%;pointer-events:none;box-shadow:0 0 0 0 rgba(185,228,79,.7);animation:joyRing 1.4s ease-out infinite}
+#joyHint i,#lookHint i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(242,247,232,.85);border:3px solid var(--leaf);animation:thumbUp 1.4s ease-in-out infinite}
+@keyframes joyRing{to{box-shadow:0 0 0 18px rgba(185,228,79,0)}}
+@keyframes thumbUp{0%,15%{transform:translate(0,0)}55%,80%{transform:translate(0,-38px)}100%{transform:translate(0,0)}}
+#lookHint{position:absolute;right:28%;top:42%;width:120px;height:60px;pointer-events:none}
+#lookHint i{animation:thumbSwipe 1.6s ease-in-out infinite alternate}
+@keyframes thumbSwipe{from{transform:translateX(-44px)}to{transform:translateX(44px)}}
+.tbtn.hintPulse{animation:tbPulse .8s ease-in-out infinite alternate}
+@keyframes tbPulse{from{box-shadow:0 0 0 0 rgba(185,228,79,.9);transform:scale(1)}to{box-shadow:0 0 0 12px rgba(185,228,79,0);transform:scale(1.08)}}
+.clickIco{display:inline-block;width:14px;height:20px;border:2px solid currentColor;border-radius:8px;vertical-align:-4px;margin-right:6px;position:relative}
+.clickIco::before{content:'';position:absolute;left:0;top:0;width:5px;height:8px;border-radius:5px 0 0 0;background:var(--leaf);animation:mouseClick 1s infinite}
+/* v1.28 celebrations (Poki: confetti, a happy sound and praise at every milestone) */
+#confettiBox{position:absolute;inset:0;pointer-events:none;z-index:30}
+#confetti{position:absolute;inset:0;width:100%;height:100%}
+#praise{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font:400 clamp(34px,7vw,64px) var(--display);color:#fff6c2;text-shadow:0 4px 0 #5c7d24,0 0 24px rgba(255,214,90,.65);white-space:nowrap;animation:praiseIn 1.6s ease-out forwards}
+@keyframes praiseIn{0%{transform:translate(-50%,-50%) scale(.3) rotate(-8deg);opacity:0}18%{transform:translate(-50%,-50%) scale(1.15) rotate(3deg);opacity:1}30%{transform:translate(-50%,-50%) scale(1) rotate(0)}80%{opacity:1}100%{transform:translate(-50%,-70%) scale(1);opacity:0}}
+.nextGecko{display:grid;gap:5px;margin:2px auto 8px;max-width:330px;font-weight:800;font-size:14px}
+.nextGecko i{display:block;height:9px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden}.nextGecko i b{display:block;height:100%;width:0;background:var(--coin);border-radius:6px;transition:width .9s ease-out}
+.nextGecko.ready{color:var(--leaf)}.nextGecko.ready i b{background:var(--leaf)}
 .stats{position:absolute;left:calc(14px + env(safe-area-inset-left,0px));top:calc(12px + env(safe-area-inset-top,0px));display:grid;gap:7px;padding:10px 12px;border-radius:14px;background:var(--glass);border:1px solid var(--line);width:min(230px,46vw)}
 .stat{display:grid;grid-template-columns:20px 1fr;align-items:center;gap:8px}
 .stat svg{width:20px;height:20px}
@@ -286,12 +314,15 @@ select.lang{appearance:none;-webkit-appearance:none;padding-right:12px;cursor:po
     <div id="waterArrow" hidden><svg viewBox="0 0 48 48"><path d="M24 4 40 30H30v14H18V30H8z" fill="var(--water)" stroke="#06202c" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
     <button id="upBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 21 13h-5.5v8h-7v-8H3z" fill="currentColor"/></svg><span id="upName"></span><b id="upCost"></b><kbd id="upKey">U</kbd></button>
     <div class="tip" id="tip" style="opacity:0"></div>
+    <div id="moveHint" hidden><div class="mhKeys"><kbd class="kw">W</kbd><kbd class="ka">A</kbd><kbd class="ks">S</kbd><kbd class="kd">D</kbd></div><div class="mhMouse"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M8 20h10M8 20l5-5M8 20l5 5M56 20H46M56 20l-5-5M56 20l-5 5" stroke="#f2f7e8" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><g class="mm"><rect x="22" y="4" width="20" height="32" rx="10" fill="#f2f7e8"/><path d="M32 4v12" stroke="#14260d" stroke-width="2"/><rect x="22.8" y="4.8" width="8.4" height="11" rx="4" class="mb" fill="#b9e44f"/></g></svg></div></div>
+    <div id="confettiBox"><canvas id="confetti"></canvas><div id="praise" hidden></div></div>
     <div id="targetRing" hidden></div>
     <div id="floaters"></div>
   </div>
 
   <div id="touch" hidden>
     <div id="joy"><div id="joyKnob"></div></div>
+    <div id="joyHint" hidden><i></i></div><div id="lookHint" hidden><i></i></div>
     <div class="tbtns">
       <button class="tbtn" id="tDrink" data-i18n="tDrink">Drink</button>
       <button class="tbtn" id="tSprint" data-i18n="tSprint">Sprint</button>
@@ -311,7 +342,7 @@ select.lang{appearance:none;-webkit-appearance:none;padding-right:12px;cursor:po
         <button class="play" id="playBtn" data-i18n="play">Spelen</button>
         <button class="ghost" id="shopBtn"><svg viewBox="0 0 24 24"><path d="M4 15c3-1 4-5 8-5 3 0 4 2 7 1M7 15l-1 3M10 13.5l1 4M15 11l1 4M18 11.5l2 2" stroke="#b9e44f" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="6" cy="14" r="1" fill="#b9e44f"/></svg><span data-i18n="geckos">Gekko's</span></button>
       </div>
-      <div class="menuFoot"><span class="coinsBig"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffc93c"/><circle cx="12" cy="12" r="7" fill="none" stroke="#c98a12" stroke-width="1.6"/></svg><span id="menuCoins">0</span></span><span id="menuBest"></span><button class="ghost gfx" id="gfxBtn">Graphics</button><select class="ghost gfx lang" id="langSel" data-i18n-aria="language" aria-label="Taal"></select><span class="ver">v1.27</span></div>
+      <div class="menuFoot"><span class="coinsBig"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffc93c"/><circle cx="12" cy="12" r="7" fill="none" stroke="#c98a12" stroke-width="1.6"/></svg><span id="menuCoins">0</span></span><span id="menuBest"></span><button class="ghost gfx" id="gfxBtn">Graphics</button><select class="ghost gfx lang" id="langSel" data-i18n-aria="language" aria-label="Taal"></select><span class="ver">v1.28</span></div>
       <div class="keys" data-i18n-html="keys"><span><kbd>WASD</kbd> lopen</span><span><kbd>Muis</kbd> kijken</span><span><kbd>Shift</kbd> sprinten</span><span><kbd>Spatie</kbd> springen</span><span><kbd>Klik</kbd>/<kbd>E</kbd> tong</span><span><kbd>F</kbd> drinken</span></div>
     </div>
   </div>
@@ -346,6 +377,7 @@ select.lang{appearance:none;-webkit-appearance:none;padding-right:12px;cursor:po
       </div>
       <div class="newbest" id="rBest"></div>
       <p class="nextStage" id="rNext"></p>
+      <div class="nextGecko" id="rGecko" hidden><span id="rGeckoTxt"></span><i><b id="rGeckoFill"></b></i></div>
       <div class="adRow" id="adRow" hidden>
         <button class="play revive" id="reviveBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg><span data-i18n="revive">Nog een kans</span> <small data-i18n="ad">(reclame)</small></button>
         <button class="play revive" id="doubleBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg><span data-i18n="doubleCoins">Munten x2</span> <small id="doubleAmt"></small></button>
@@ -417,6 +449,9 @@ select.lang{appearance:none;-webkit-appearance:none;padding-right:12px;cursor:po
 
 <script type="module">
 // three.js r170 and the addons used below, bundled into lib/three-bundle.js (no CDN, works offline on Poki)
+// v1.28: the bundle only holds the THREE classes this file uses (155 KB gzip instead of 191 KB). Rebuild after using a new class:
+// entry `import {A,B,...} from 'three'; export const THREE={A,B,...};` plus the addon exports, then
+// `esbuild entry.js --bundle --format=esm --minify --legal-comments=eof` with three@0.170.0. List: grep -o "THREE\.[A-Za-z0-9_]*".
 import { TR, LANGS } from './i18n.js';
 import { THREE, Sky, Reflector, mergeGeometries, mergeVertices, EffectComposer, RenderPass, GTAOPass, UnrealBloomPass, ShaderPass, OutputPass } from './lib/three-bundle.js';
 
@@ -470,16 +505,18 @@ let adBusy=false;
 // Some SDK calls return a promise that rejects when the SDK's own network request fails (ad blocker, offline, privacy settings):
 // "TypeError: Failed to fetch". Swallow those so they never surface as uncaught errors; the game does not depend on them.
 const quiet=r=>{if(r&&typeof r.then==='function')Promise.resolve(r).catch(()=>{});return r;};
-const Poki={playing:false,
+// v1.28: a first-time player goes straight into a run while the loading screen is still up, so gameplayStart can be asked for
+// before gameLoadingFinished. Poki wants them in the right order: gameplayStart waits until loaded() has been sent.
+const Poki={playing:false,loadedSent:false,
   init(){return Promise.resolve(window.__pokiReady).catch(()=>false).then(()=>{try{if(sdk()?.init)return Promise.resolve(sdk().init()).catch(()=>{});}catch(e){}});},
-  start(){if(this.playing)return;this.playing=true;try{quiet(sdk()?.gameplayStart());}catch(e){}},
-  stop(){if(!this.playing)return;this.playing=false;try{quiet(sdk()?.gameplayStop());}catch(e){}},
-  loaded(){try{quiet(sdk()?.gameLoadingFinished());}catch(e){}},
+  start(){if(this.playing)return;this.playing=true;if(!this.loadedSent)return;try{quiet(sdk()?.gameplayStart());}catch(e){}},
+  stop(){if(!this.playing)return;this.playing=false;if(!this.loadedSent)return;try{quiet(sdk()?.gameplayStop());}catch(e){}},
+  loaded(){if(this.loadedSent)return;this.loadedSent=true;try{quiet(sdk()?.gameLoadingFinished());}catch(e){}if(this.playing)try{quiet(sdk()?.gameplayStart());}catch(e){}},
   hasRewarded(){return typeof sdk()?.rewardedBreak==='function';},
   async brk(){if(!sdk()?.commercialBreak)return;this.stop();adBusy=true;AU.duck(true);try{await sdk().commercialBreak(()=>{});}catch(e){}adBusy=false;AU.duck(false);},
   async reward(){if(!this.hasRewarded())return false;this.stop();adBusy=true;AU.duck(true);let ok=false;try{ok=!!(await sdk().rewardedBreak(()=>{}));}catch(e){}adBusy=false;AU.duck(false);return ok;},
 };
-const pokiInit=Poki.init();
+const pokiInit=Poki.init();let pokiOk=false;const measureQ=[];pokiInit.then(()=>{pokiOk=true;for(const a of measureQ.splice(0))measure(...a);});
 
 /* Poki game events (measure), same approach as the other games on the site: a first-time onboarding funnel,
    run starts, playtime checkpoints, survival and growth milestones, how and when runs end, and visible/interact pairs. */
@@ -487,7 +524,7 @@ const EV={once:{},playSec:0,mi:0,runs:0,runSec:0,si:0};
 const isNewPlayer=(()=>{try{return !localStorage.getItem('gekko_seen');}catch(e){return true;}})();
 try{localStorage.setItem('gekko_seen','1');}catch(e){}
 const PLAY_MARKS=[.5,1,2,3,5,7,10,15,20,30,45,60],SURVIVE_MARKS=[1,2,3,4,5,7,10,15];
-function measure(c,w,a){try{if(typeof sdk()?.measure==='function')quiet(sdk().measure(String(c),String(w),String(a)));}catch(e){}}
+function measure(c,w,a){if(!pokiOk){measureQ.push([c,w,a]);return;}try{if(typeof sdk()?.measure==='function')quiet(sdk().measure(String(c),String(w),String(a)));}catch(e){}}
 function measureOnce(c,w,a){const k=c+'|'+w+'|'+a;if(EV.once[k])return;EV.once[k]=true;measure(c,w,a);}
 function onboarding(step){if(isNewPlayer)measureOnce('tutorial','onboarding',step);}
 const timeKey=t=>t<30?'s0-30':t<60?'s30-60':t<120?'m1-2':t<180?'m2-3':t<300?'m3-5':t<600?'m5-10':'m10+';
@@ -2310,7 +2347,8 @@ const AU={ctx:null,master:null,amb:null,
     alert(){AU.tone(660,.1,{vol:.12,type:'square'});AU.tone(880,.14,{vol:.12,type:'square',delay:.12});},drink(){AU.tone(R(380,520),.08,{vol:.08,to:R(700,900)});},
     chirp(v){for(let i=0;i<3;i++)AU.tone(4300,.035,{vol:.05*v,delay:i*.055});},quest(){[523,659,784,1047].forEach((f,i)=>AU.tone(f,.22,{vol:.1,type:'triangle',delay:i*.09}));},
     grow(){AU.tone(300,.5,{vol:.12,to:900,type:'triangle'});},caught(){AU.tone(400,.5,{vol:.2,to:120,type:'sawtooth'});},
-    click(){AU.tone(800,.05,{vol:.06,type:'triangle'});}},
+    click(){AU.tone(800,.05,{vol:.06,type:'triangle'});},
+    cheer(){[784,988,1175,1568].forEach((f,i)=>AU.tone(f,.16,{vol:.09,type:'square',delay:i*.07}));AU.tone(2093,.35,{vol:.06,type:'triangle',delay:.3});}},
   setMuted(m){save.muted=m;persist();if(this.master)this.master.gain.value=m?0:.7;drawMute();},
   duck(on){if(this.master)this.master.gain.value=on||save.muted?0:.7;}};
 function drawMute(){$('muteBtn').innerHTML=save.muted?'<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#f2f7e8"/><path d="M16 9l5 6M21 9l-5 6" stroke="#ff5b4a" stroke-width="2" stroke-linecap="round"/></svg>'
@@ -2321,10 +2359,16 @@ drawMute();
    Input
    ===================================================================== */
 const keys={};let camYaw=SPAWN.face+Math.PI,camPitch=.32,camDist=1.15;let jumpQ=false,tongueQ=false,camoQ=false;
-const touch={x:0,y:0,sprint:false,drink:false,joyId:null,camId:null,cx:0,cy:0};
+const touch={x:0,y:0,sprint:false,drink:false,joyId:null,camId:null,cx:0,cy:0};let lookAcc=0;
 addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(adBusy)return;if(e.repeat&&(e.code==='Space'))return;keys[e.code]=true;AU.init();
   if(state==='play'){if(e.code==='Space'){jumpQ=true;e.preventDefault();}if(e.code==='KeyE')tongueQ=true;if(e.code==='KeyC')camoQ=true;if(e.code==='KeyU')buyUpgrade();if(e.code==='Escape'||e.code==='KeyP')setPause(true);}
-  else if(state==='pause'&&(e.code==='Escape'||e.code==='KeyP'))setPause(false);});
+  else if(state==='pause'&&(e.code==='Escape'||e.code==='KeyP'))setPause(false);
+  else if((e.code==='Space'||e.code==='Enter'||e.code==='NumpadEnter')&&!e.repeat)screenKey(e);});
+/* v1.28 (Poki: menus work with the keyboard): Space or Enter presses the main button of the screen that is open. A focused button or
+   the language list keeps its own Enter/Space. */
+function screenKey(e){const a=document.activeElement;if(a&&(a.tagName==='SELECT'||(a.tagName==='BUTTON'&&a.offsetParent)))return;
+  const b=state==='menu'?$('playBtn'):state==='pause'?$('resumeBtn'):state==='over'&&!$('overCard').hidden?$('againBtn'):state==='win'?$('keepBtn'):null;
+  if(b&&!b.hidden&&b.offsetParent){e.preventDefault();b.click();}}
 addEventListener('keyup',e=>{keys[e.code]=false;});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;if(state==='play')setPause(true);});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){measure('leave',state==='play'||state==='pause'?'run':state,state==='play'||state==='pause'?timeKey(PL.time):'none');}
@@ -2337,7 +2381,7 @@ addEventListener('mouseup',()=>dragging=false);
 let hadLock=false;document.addEventListener('pointerlockchange',()=>{const l=document.pointerLockElement===cvs;if(hadLock&&!l&&state==='play'&&!PL.dead)setPause(true);hadLock=l;});
 addEventListener('mousemove',e=>{if(state!=='play')return;let dx=0,dy=0;
   if(document.pointerLockElement===cvs){dx=e.movementX;dy=e.movementY;}else if(dragging){dx=e.clientX-lx;dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;}
-  camYaw-=dx*.0032;camPitch=clamp(camPitch+dy*.0028,-.25,1.25);});
+  camYaw-=dx*.0032;camPitch=clamp(camPitch+dy*.0028,-.25,1.25);lookAcc+=Math.abs(dx)*.0032;});
 cvs.addEventListener('wheel',e=>{camDist=clamp(camDist+e.deltaY*.0015,1.2,5);},{passive:true});
 /* which controls are in use: a real touch shows the joystick and buttons, a key or a real mouse hides them */
 function setTouchUI(v){if(v===touchUI)return;touchUI=v;show('touch',touchUI&&state==='play');measureOnce('input','switch',v?'touch':'keys');}
@@ -2351,7 +2395,7 @@ function joyMove(t){const r=joy.getBoundingClientRect();let dx=t.clientX-(r.left
   if(m>R0){dx*=R0/m;dy*=R0/m;}knob.style.transform=`translate(${dx}px,${dy}px)`;touch.x=dx/R0;touch.y=-dy/R0;}
 cvs.addEventListener('touchstart',e=>{AU.init();for(const t of e.changedTouches)if(touch.camId===null){touch.camId=t.identifier;touch.cx=t.clientX;touch.cy=t.clientY;}e.preventDefault();},{passive:false});
 addEventListener('touchmove',e=>{for(const t of e.changedTouches){if(t.identifier===touch.joyId)joyMove(t);
-  if(t.identifier===touch.camId){camYaw-=(t.clientX-touch.cx)*.006;camPitch=clamp(camPitch+(t.clientY-touch.cy)*.005,-.25,1.25);touch.cx=t.clientX;touch.cy=t.clientY;}}
+  if(t.identifier===touch.camId){camYaw-=(t.clientX-touch.cx)*.006;lookAcc+=Math.abs(t.clientX-touch.cx)*.006;camPitch=clamp(camPitch+(t.clientY-touch.cy)*.005,-.25,1.25);touch.cx=t.clientX;touch.cy=t.clientY;}}
   if(state==='play')e.preventDefault();},{passive:false});
 addEventListener('touchend',e=>{for(const t of e.changedTouches){if(t.identifier===touch.joyId){touch.joyId=null;touch.x=touch.y=0;knob.style.transform='';}if(t.identifier===touch.camId)touch.camId=null;}});
 addEventListener('touchcancel',e=>{touch.joyId=touch.camId=null;touch.x=touch.y=0;knob.style.transform='';});
@@ -2466,14 +2510,14 @@ async function startGame(){goalEnd=0;endEvent();evNext=85;evLast='';lastGoal='';
   perfSkip=3;perfT=perfAcc=perfN=0;hideBanner();
   AU.init();CFG=MODES[mode];save.mode=mode;persist();const pk=perks();
   endHawk();hawkNext=0;combo=0;comboT=-99;tbSeen={};chainRest=false;
-  Object.assign(PL,{tb:100,tbSrc:'',health:pk.health,maxHealth:pk.health,hunger:100,thirst:100,stamina:100,growth:STAGE_AT[startStage()],inv:2,tailT:0,autoD:false,crickets:0,coins:0,time:0,dead:false,regrab:0,drinking:false,seen:false});
+  Object.assign(PL,{safe:mode==='easy'&&!save.runs?SAFE_SEC:0,tb:100,tbSrc:'',health:pk.health,maxHealth:pk.health,hunger:100,thirst:100,stamina:100,growth:STAGE_AT[startStage()],inv:2,tailT:0,autoD:false,crickets:0,coins:0,time:0,dead:false,regrab:0,drinking:false,seen:false});
   placeGeckoAtSpawn();camYaw=PL.yaw+Math.PI;camPitch=.3;camDist=touchUI?.95:1.15;camArm=1;camPos.copy(PL.pos).add(_v.set(Math.sin(camYaw)*1.6,.6,Math.cos(camYaw)*1.6));
   for(const p of poachers)p.dispose();poachers.length=0;
   for(let i=0;i<CFG.start+Math.floor(areaIdx/2);i++)spawnPoacher();spawnGuard();nextSpawn=CFG.every;
   for(const c of cages){c.prog=0;c.kn=null;}
   setCamo(false);camoQ=false;templeSeen=false;$('tCamo').hidden=save.skin!=='blad';
   setupCrickets(CFG.crickets,mode==='master'?.06:.09);
-  goldEaten=0;escapes=0;questIdx=0;newQuest();upOffer=null;upT=0;$('upBtn').hidden=true;tipIdx=save.tutorial?99:0;tipT=1;lostTimer=0;wasChased=false;maxChase=0;
+  goldEaten=0;escapes=0;questIdx=0;newQuest();upOffer=null;upT=0;$('upBtn').hidden=true;tipIdx=save.tutorial?99:0;tipT=1;hintsReset();lostTimer=0;wasChased=false;maxChase=0;
   setHudArea();$('floaters').innerHTML='';
   PL.revived=false;PL.doubled=false;EV.runSec=0;EV.si=0;EV.runs++;EV.flags={};
   measure('run',EV.runs<=10?'run'+EV.runs:'run11+','start');measure('mode',mode,'start');measure('skin',save.skin,'play');onboarding('start');
@@ -2556,7 +2600,7 @@ function updateCamp(dt){gnaw=null;const play=state==='play'&&!PL.dead;
       const g=npcGecko(i+1,.8+(i%3)*.08);g.root.position.set(x,terrainH(x,z),z);g.root.rotation.y=Math.atan2(NEST.x-x,NEST.z-z)+R(-.6,.6);NEST.geckos.push(g);}
     const d=Math.hypot(NEST.x-camera.position.x,NEST.z-camera.position.z);
     for(const g of NEST.geckos){g.root.visible=d<70;if(d<30)g.update(dt,0,{look:Math.sin(g.t*.6)*.8,surf:npcSurf});}}}
-function rescue(c){c.open=true;c.run=1.8;c.knot.visible=false;if(!save.rescued.includes(c.id))save.rescued.push(c.id);
+function rescue(c){c.open=true;c.run=1.8;c.knot.visible=false;if(!save.rescued.includes(c.id))save.rescued.push(c.id);celebrate(true);
   const n=save.rescued.length;const perfect=c.kn&&!c.kn.miss;const v=addCoins(perfect?65:50);if(perfect)setTimeout(()=>floater(PL.pos.clone().add(_v.set(0,.7,0)),t('knotPerfect'),'green'),500);persist();AU.sfx.quest();
   floater(PL.pos.clone().add(_v.set(0,.5,0)),t('rescuedFloat',{v}),'green');
   showBanner(t('rescuedTitle',{n,m:FAMILY}),n>=FAMILY?t('finNear'):c.area===0?t('rescuedNest'):t('rescuedText'),6);
@@ -2605,7 +2649,14 @@ function newQuest(){
   $('questText').textContent=G.text(data)+` (+${G.coins})`;questLabel();}
 function spawnPoacher(){const p=landSpot(PL.pos.x,PL.pos.z,42,70)||landSpot(0,0,20,100);if(!p)return;poachers.push(new Poacher(p.x,p.z));}
 function setPause(on){if(on&&state==='play'){setScreen('pause');Poki.stop();if(!document.hidden)measure('button','pause','interact');}else if(!on&&state==='pause'){setScreen('play');Poki.start();}}
-function gameOver(reason){if(PL.dead)return;PL.dead=true;Poki.stop();
+/* v1.28 safe start (Poki: "a safe beginner environment, retry instead of dying"): the very first run on Makkelijk cannot end in
+   its first three minutes. A catch costs the tail again, and a hawk hit or an empty stomach leaves the gecko weak instead. */
+const SAFE_SEC=180;
+function beginnerSave(reason){measure('safe',reason,timeKey(PL.time));
+  if(reason==='caught'){dropTail(null);return;}
+  PL.health=Math.round(PL.maxHealth*.4);PL.inv=3;PL.hunger=Math.max(PL.hunger,35);PL.thirst=Math.max(PL.thirst,35);PL.tb=Math.max(PL.tb,60);
+  showBanner(t('safeTitle'),t('safeText'),5);}
+function gameOver(reason){if(PL.dead)return;if(PL.time<PL.safe){beginnerSave(reason);return;}PL.dead=true;Poki.stop();save.runs=(save.runs||0)+1;
   measure('gameover',mode,reason);measure('gameover-time',mode,timeKey(PL.time));measure('gameover-stage',mode,stageKey());
   if(PL.revived)measure('revive',mode,'died-again');
   const T=L().over[reason];
@@ -2615,12 +2666,12 @@ function gameOver(reason){if(PL.dead)return;PL.dead=true;Poki.stop();
   persist();
   setTimeout(()=>{$('overTitle').textContent=T[0];$('overText').textContent=T[1]+unlockMsg;$('rTime').textContent=fmtTime(PL.time);$('rCrickets').textContent=PL.crickets;$('rCoins').textContent='+'+PL.coins;
     $('rBest').textContent=nb?t('newRecord',{mode:CFG.name}):t('recordMode',{mode:CFG.name,t:fmtTime(prev)});
-    const si=stageIdx();$('rNext').textContent=si<LAST_STAGE?t('nextStage',{n:Math.ceil((STAGE_AT[si+1]-PL.growth)/(GROW_CRICKET*perks().grow)-1e-6),stage:L().stages[si+1]}):t('wasAdult');updateShopBadge();
+    const si=stageIdx();$('rNext').textContent=si<LAST_STAGE?t('nextStage',{n:Math.ceil((STAGE_AT[si+1]-PL.growth)/(GROW_CRICKET*perks().grow)-1e-6),stage:L().stages[si+1]}):t('wasAdult');updateShopBadge();showNextGecko();
     const canRevive=!PL.revived&&Poki.hasRewarded();$('reviveBtn').hidden=true;if(canRevive)measure('button','revive','visible');
     const canDouble=!PL.doubled&&PL.coins>=5&&Poki.hasRewarded();$('doubleBtn').hidden=!canDouble;$('doubleAmt').textContent='(+'+PL.coins+')';if(canDouble)measure('button','double-coins','visible');
     $('adRow').hidden=!canDouble;$('askTitle').textContent=T[0];
     $('askCard').hidden=!canRevive;$('overCard').hidden=canRevive;setScreen('over');
-    if(canRevive)askStart();else measure('screen','gameover','visible');},reason==='caught'?1300:600);
+    if(canRevive)askStart();else{measure('screen','gameover','visible');if(nb&&prev>0)celebrate(true,false);}},reason==='caught'?1300:600);
 }
 /* Rewarded: double the coins earned this run (once per run). Coins are only added when the ad was watched to the end. */
 async function doubleCoins(){if(adBusy||state!=='over'||PL.doubled)return;measure('button','double-coins','interact');const ok=await Poki.reward();measure('ad','double-coins',ok?'success':'fail');
@@ -2630,7 +2681,7 @@ async function doubleCoins(){if(adBusy||state!=='over'||PL.doubled)return;measur
 let askT=0,askIv=0;const ASK_SEC=7;
 function askStart(){askT=ASK_SEC;$('askFill').style.width='100%';clearInterval(askIv);let last=performance.now();
   askIv=setInterval(()=>{const now=performance.now(),d=(now-last)/1000;last=now;if(adBusy||document.hidden)return;askT-=d;$('askFill').style.width=Math.max(0,askT/ASK_SEC*100)+'%';if(askT<=0)askEnd('timeout');},100);}
-function askEnd(why){clearInterval(askIv);if($('askCard').hidden)return;$('askCard').hidden=true;$('overCard').hidden=false;if(why)measure('revive-ask',mode,why);if(why==='ad-fail'){$('reviveBtn').hidden=false;$('adRow').hidden=false;}
+function askEnd(why){clearInterval(askIv);if($('askCard').hidden)return;$('askCard').hidden=true;$('overCard').hidden=false;showNextGecko();if(why)measure('revive-ask',mode,why);if(why==='ad-fail'){$('reviveBtn').hidden=false;$('adRow').hidden=false;}
   if(state==='over'){measure('screen','gameover','visible');fitScreens();}}
 async function revive(){if(adBusy||state!=='over')return;clearInterval(askIv);measure('button','revive','interact');const ok=await Poki.reward();measure('ad','revive',ok?'success':'fail');
   if(!ok||state!=='over'){askEnd('ad-fail');return;}
@@ -2652,10 +2703,29 @@ function buyUpgrade(){const o=upOffer;if(!o||state!=='play'||PL.dead)return;cons
   showBanner(L().skills[o.k.id][0]+' '+(st.lv+1),L().skills[o.k.id][1],4);upOffer=null;$('upBtn').hidden=true;upT=0;}
 let netDome=null;
 function dropNet(){if(netDome)scene.remove(netDome);netDome=new THREE.Mesh(new THREE.SphereGeometry(.4,16,10,0,6.28,0,Math.PI/2),netMat);netDome.position.copy(PL.pos);scene.add(netDome);}
-function addCoins(n){const v=Math.max(1,Math.round(n));PL.coins+=v;save.coins+=v;persist();return v;}
+function addCoins(n){const v=Math.max(1,Math.round(n));PL.coins+=v;save.coins+=v;persist();checkGeckoReady();return v;}
+/* v1.28 celebrations: a burst of confetti, a cheer and a praise word at milestones. Drawn on one 2D canvas, only while it lives. */
+const CONF={p:[],run:false,last:0};const CONF_COL=['#b9e44f','#ffc93c','#57c8ff','#ff6f7d','#fff6c2','#c88cff'];
+function celebrate(big,word){const now=performance.now();if(now-CONF.last<(big?600:1800))return;CONF.last=now;
+  const cv=$('confetti'),dpr=Math.min(devicePixelRatio||1,1.5),w=vw,h=vh;if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
+  const n=big?110:45;for(let i=0;i<n;i++){const a=-Math.PI/2+(Math.random()-.5)*(big?2.4:1.6),sp=(big?520:380)*(.55+Math.random()*.6);
+    CONF.p.push({x:w*(big?.2+Math.random()*.6:.5),y:h*(big?.55:.5),vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:Math.random()*6,vr:(Math.random()-.5)*12,s:5+Math.random()*6,c:CONF_COL[i%CONF_COL.length],t:0,life:1.6+Math.random()*.8});}
+  if(word!==false){const pr=$('praise'),W=L().praise||TR.en.praise;pr.textContent=word||W[Math.floor(Math.random()*W.length)];pr.hidden=false;pr.style.animation='none';void pr.offsetWidth;pr.style.animation='';clearTimeout(CONF.pt);CONF.pt=setTimeout(()=>pr.hidden=true,1650);}
+  AU.sfx.cheer();if(!CONF.run){CONF.run=true;let lt=performance.now();const step=ts=>{const dt=Math.min(.05,(ts-lt)/1000);lt=ts;const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,vw,vh);
+    for(let i=CONF.p.length-1;i>=0;i--){const q=CONF.p[i];q.t+=dt;if(q.t>q.life){CONF.p.splice(i,1);continue;}q.vy+=900*dt;q.vx*=1-1.6*dt;q.vy*=1-1.2*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.r+=q.vr*dt;
+      c.globalAlpha=Math.min(1,(q.life-q.t)*2);c.fillStyle=q.c;c.save();c.translate(q.x,q.y);c.rotate(q.r);c.fillRect(-q.s/2,-q.s/4,q.s,q.s/2*(.4+Math.abs(Math.sin(q.t*9))));c.restore();}
+    if(CONF.p.length)requestAnimationFrame(step);else{CONF.run=false;c.clearRect(0,0,vw,vh);}};requestAnimationFrame(step);}}
+/* v1.28 next gecko as a long-term goal: the cheapest gecko not owned yet; when the coins first cover it, it is celebrated in the run. */
+function nextGecko(){let b=null;for(const k of SKINS)if(k.price>0&&!save.owned.includes(k.id)&&(!b||k.price<b.price))b=k;return b;}
+let geckoReadyFor='';
+function checkGeckoReady(){if(state!=='play')return;const g=nextGecko();if(!g||save.coins<g.price||geckoReadyFor===g.id||save.readyShown===g.id)return;
+  geckoReadyFor=g.id;save.readyShown=g.id;persist();measure('skin',g.id,'affordable');setTimeout(()=>{if(state!=='play')return;celebrate(true,false);showBanner(t('geckoReadyT'),t('geckoReady',{name:g.name}),6);},700);}
+function showNextGecko(){const g=nextGecko(),el=$('rGecko');el.hidden=!g;if(!g)return;const ok=save.coins>=g.price;el.classList.toggle('ready',ok);
+  $('rGeckoTxt').textContent=ok?t('geckoReady',{name:g.name}):t('nextGecko',{name:g.name})+' \u00b7 '+save.coins+'/'+g.price;
+  const f=$('rGeckoFill');f.style.width='0';requestAnimationFrame(()=>requestAnimationFrame(()=>f.style.width=Math.min(100,save.coins/g.price*100).toFixed(1)+'%'));}
 function addToBook(sp){const first=!save.book[sp.id];const had=pageDone(sp.area);save.book[sp.id]=(save.book[sp.id]||0)+1;
   if(first){measure('book',sp.id,'new');setTimeout(()=>floater(PL.pos.clone().add(_v.set(0,.5,0)),t('bookNew',{n:insectName(sp)}),'green'),350);}
-  if(!had&&pageDone(sp.area)&&!save.pages[sp.area]){save.pages[sp.area]=true;const r=PAGE_REWARD[sp.area];save.coins+=r;PL.coins+=r;AU.sfx.quest();
+  if(!had&&pageDone(sp.area)&&!save.pages[sp.area]){save.pages[sp.area]=true;const r=PAGE_REWARD[sp.area];save.coins+=r;PL.coins+=r;AU.sfx.quest();celebrate(true,false);checkGeckoReady();
     showBanner(t('pageDone',{area:pageName(sp.area)}),t('pageReward',{n:r}),6);measure('book',pageId(sp.area),'complete');}
   persist();}
 const insectName=sp=>L().insects?.[sp.id]?.[0]||sp.id;
@@ -2816,12 +2886,12 @@ function updateTongue(dt){tongue.cool-=dt;
     tongue.mesh.quaternion.setFromUnitVectors(Y,d.normalize());tongue.tip.position.copy(tip);
     if(tongue.target&&tongue.target.alive&&k>=.5){const c=tongue.target;c.pos.copy(tip);c.g.position.copy(tip);c.g.scale.setScalar((c.sp.strider?1.1:1.45)*Math.max(.2,ext));}
     if(k>=1){tongue.t=-1;tongue.mesh.visible=tongue.tip.visible=false;if(tongue.target&&tongue.target.alive)eatCricket(tongue.target);tongue.target=null;}}}
-function eatCricket(c){onboarding('first-cricket');if(c.gold)measure('cricket','gold','eaten');c.alive=false;c.g.visible=false;c.g.scale.setScalar(c.sp.strider?1.1:1.45);const pk=perks();const Rv=RARITY[c.sp.r];
+function eatCricket(c){onboarding('first-cricket');if(!save.firstBug){save.firstBug=1;persist();setTimeout(()=>celebrate(false),250);}if(c.gold)measure('cricket','gold','eaten');c.alive=false;c.g.visible=false;c.g.scale.setScalar(c.sp.strider?1.1:1.45);const pk=perks();const Rv=RARITY[c.sp.r];
   PL.hunger=Math.min(100,PL.hunger+Rv.hunger);PL.health=Math.min(PL.maxHealth,PL.health+4);PL.crickets++;
   const feast=EVT&&EVT.kind==='feast'?2:1;const before=stageName();PL.growth=Math.min(GROW_MAX,PL.growth+Rv.grow*pk.grow*feast);
   const cm=comboCatch();const v=addCoins(Rv.coins*CFG.coinMult*pk.coins*feast*cm);addToBook(c.sp);chainEv('catch',c.sp);chainEv('gold',c.sp);AU.sfx.eat();c.gold?AU.sfx.gold():AU.sfx.coin();if(c.gold)goldEaten++;
   floater(PL.pos.clone().add(_v.set(0,.25,0)),'+'+v+(combo>=2?'  x'+combo:''),'');
-  if(stageName()!==before){AU.sfx.grow();const si=stageIdx();if(si>(save.top||0)){save.top=si;persist();}if(si===2){announceGate();if(!save.adult){save.adult=true;persist();}}else showBanner(stageName()+'!',t('growText'),5);
+  if(stageName()!==before){AU.sfx.grow();celebrate(true,stageName()+'!');const si=stageIdx();if(si>(save.top||0)){save.top=si;persist();}if(si===2){announceGate();if(!save.adult){save.adult=true;persist();}}else showBanner(stageName()+'!',t('growText'),5);
     if(si>2){PL.maxHealth=perks().health;PL.health=Math.min(PL.maxHealth,PL.health+15);}measure('growth',stageKey(),'reached');measure('growth-time',stageKey(),timeKey(PL.time));floater(PL.pos.clone().add(_v.set(0,.5,0)),stageName()+'!','green');}
   if(c.ev)return;
   if(c.temple){const area=areaIdx;setTimeout(()=>{if((state==='play'||state==='pause')&&areaIdx===area&&TI&&crickets.includes(c))spawnTempleCricket(c);},R(25000,40000));return;}
@@ -2915,7 +2985,7 @@ function clearTail(){if(tailPiece){scene.remove(tailPiece.m);tailPiece.m.geometr
 function dropTail(p){PL.tailT=TAIL_SEC[mode]||180;PL.health=Math.round(PL.maxHealth*.35);PL.inv=3.5;PL.stamina=100;AU.sfx.quest();measure('tail',mode,'drop');
   clearTail();const sc=geckoScale(),g=new THREE.CylinderGeometry(.002,.02,.2,8,6);g.rotateX(Math.PI/2);const m=new THREE.Mesh(g,gecko.mat);m.castShadow=true;m.scale.setScalar(sc);
   m.position.copy(PL.pos).addScaledVector(_v.set(Math.sin(PL.yaw),0,Math.cos(PL.yaw)),-.2*sc);m.position.y=rockGround(m.position.x,m.position.z)+.02*sc;scene.add(m);tailPiece={m,t:0,yaw:PL.yaw};
-  for(const q of poachers)if(q.state==='chase'||q===p){q.state='search';q.searchT=5;q.alert=.35;q.last.copy(m.position);q.swing=-1;q.cool=2.5;}
+  for(const q of poachers)if(q.state==='chase'||q===p||(!p&&Math.hypot(q.pos.x-PL.pos.x,q.pos.z-PL.pos.z)<6)){q.state='search';q.searchT=5;q.alert=.35;q.last.copy(m.position);q.swing=-1;q.cool=2.5;}
   showBanner(t('tailTitle'),t('tailText'),6);}
 function updateTail(dt){if(PL.tailT>0){PL.tailT-=dt;if(PL.tailT<=0){PL.tailT=0;floater(PL.pos.clone().add(_v.set(0,.4,0)),t('tailBack'),'green');AU.sfx.grow();}}
   const full=TAIL_SEC[mode]||180,k=PL.tailT>0?clamp(1-PL.tailT/full,0,1):1;gecko.tail=damp(gecko.tail,PL.tailT>0?.08+.8*k*k:1,6,dt);
@@ -3082,13 +3152,23 @@ function updateHUD(dt){hudT-=dt;if(hudT>0)return;hudT=.1;
   $('hudFam').textContent=Math.min(FAMILY,save.rescued.length)+'/'+FAMILY;
   let pr='';if(gnaw)pr=gnaw.locked?t('prLocked',{n:gnaw.locked}):t(touchUI?'prKnotTouch':'prKnotKb');else if(PL.canDrink&&PL.thirst<97&&!PL.drinking)pr=t('prDrinkAuto');
   else if(PL.drinking)pr=t('prDrinking');else if(!PL.camo&&canCamo())pr=t(touchUI?'prCamoTouch':'prCamoKb');else if(PL.climb&&PL.climb.sit)pr=t(touchUI?'prTopTouch':'prTopKb');else if(PL.climb&&PL.climb.type==='tree'&&PL.climb.h>=PL.climb.t.climbMax-.05)pr=t(touchUI?'prSafeTouch':'prSafeKb');
-  else if(ringT&&PL.crickets<3)pr=t(touchUI?'prEatTouch':'prEatKb');
+  else if(ringT&&PL.crickets<3)pr=touchUI?t('prEatTouch'):'<i class="clickIco"></i>'+t('prEatKb');
   else if(!climbedOnce&&!PL.climb&&!PL.swim&&(nearTrunk()||poachers.some(q=>q.state==='chase')))pr=t('prClimb');
   else if(PL.thirst<WATER_WARN&&!PL.canDrink)pr=t('prWater');
   if(pr!==promptKey){promptKey=pr;$('prompt').hidden=!pr;$('prompt').innerHTML=pr;}
   updateEvents();updateWaterArrow();updateGoalArrow();$('thirstFx').style.opacity=PL.thirst<20||PL.hunger<20?.9:0;
   drawMinimap();}
-function updateTips(dt){if(tipIdx>=5){$('tip').style.opacity=0;return;}tipT-=dt;if(tipT<=0){const T=touchUI?L().tipsTouch:L().tipsKb;$('tip').innerHTML=tipIdx===2?t('tipDrink'):T[tipIdx];$('tip').style.opacity=1;tipIdx++;tipT=7;
+/* v1.28: the first tip (walk and look) is drawn by updateHints; the written tips only start once the gecko walks. */
+let moveAcc=0,hintMoveDone=true,hintLookT=0;
+function hintsReset(){moveAcc=0;lookAcc=0;hintMoveDone=!!save.tutorial;hintLookT=hintMoveDone?0:9;}
+function updateHints(dt){const on=state==='play'&&!PL.dead;
+  if(!hintMoveDone&&on&&PL.speed>.5){moveAcc+=dt;if(moveAcc>1.1){hintMoveDone=true;measureOnce('tutorial','hint','moved');}}
+  if(hintMoveDone&&hintLookT>0)hintLookT-=lookAcc>1.2?99:dt;
+  const showMove=on&&!hintMoveDone&&PL.time>.4,showLook=on&&hintLookT>0&&PL.time>.4;
+  if(!touchUI){const h=$('moveHint');h.hidden=!(showMove||showLook);h.classList.toggle('noKeys',!showMove);$('joyHint').hidden=$('lookHint').hidden=true;}
+  else{$('moveHint').hidden=true;$('joyHint').hidden=!showMove;$('lookHint').hidden=!(showLook&&hintMoveDone);}
+  $('tTongue').classList.toggle('hintPulse',on&&touchUI&&!!ringT&&PL.crickets<3);}
+function updateTips(dt){if(tipIdx>=5){$('tip').style.opacity=0;return;}if(!hintMoveDone)return;if(tipIdx===0)tipIdx=1;tipT-=dt;if(tipT<=0){const T=touchUI?L().tipsTouch:L().tipsKb;$('tip').innerHTML=tipIdx===2?t('tipDrink'):T[tipIdx];$('tip').style.opacity=1;tipIdx++;tipT=7;
   if(tipIdx>=5){setTimeout(()=>$('tip').style.opacity=0,7000);save.tutorial=true;persist();}}}
 let ringT=null;
 function updateTargetRing(){const ring=$('targetRing');ringT=null;if(state!=='play'||tongue.t>=0){ring.hidden=true;return;}const t=findTarget();ringT=t;if(!t){ring.hidden=true;return;}
@@ -3260,7 +3340,7 @@ function questLabel(){const sm=$('quest').querySelector('small');if(!quest||ques
   const s=quest.data.s,st=chainState(),C=CHAINS[AREAS[areaIdx].id];sm.textContent=areaName(areaIdx)+' '+Math.min(st.s+1,C.length)+'/'+C.length+' ★';
   $('questText').textContent=chainText(s)+(s[1]>1?' ('+Math.min(chainCount(s,st),s[1])+'/'+s[1]+')':'')+` (+${STEP_COINS})`;}
 function chainAdvance(){const id=AREAS[areaIdx].id,C=CHAINS[id],st=chainState();measure('chain',id,'step'+(st.s+1));st.s++;st.n=0;
-  if(st.s>=C.length){const r=CHAIN_REWARD[areaIdx]||200;save.coins+=r;PL.coins+=r;AU.sfx.grow();showBanner(t('chainDone',{area:areaName(areaIdx)}),t('chainReward',{n:r}),7);measure('chain',id,'complete');}
+  if(st.s>=C.length){const r=CHAIN_REWARD[areaIdx]||200;save.coins+=r;PL.coins+=r;AU.sfx.grow();celebrate(true,false);checkGeckoReady();showBanner(t('chainDone',{area:areaName(areaIdx)}),t('chainReward',{n:r}),7);measure('chain',id,'complete');}
   persist();}
 /* =====================================================================
    Main update
@@ -3281,8 +3361,8 @@ function updateGame(dt){
   if(!templeSeen&&TI&&inTemple()){templeSeen=true;AU.sfx.quest();showBanner(t('templeTitle'),t('templeText'),5);measure('temple',AREAS[areaIdx].id,'enter');}updateCamo(dt);
   if(PL.time>9&&PL.time-dt<=9&&areaIdx===0&&closedCages()&&tipIdx>=5)showBanner(t('campTitle'),t('campLeft',{n:closedCages()}).trim(),6);
   if(quest&&questIdx>0&&PL.time-quest.t0>(questIdx<TUT?100:quest.kind==='chain'?240:210)){if(quest.kind==='chain')chainRest=true;measure(questIdx<TUT?'quest':'goal',quest.kind,'skip');questIdx++;newQuest();}
-  if(quest&&quest.done(quest.data)){measure(questIdx<TUT?'quest':'goal',quest.kind,'complete');if(questIdx===0)onboarding('first-quest');if(quest.kind==='chain')chainAdvance();const v=addCoins(quest.coins);AU.sfx.quest();floater(PL.pos.clone().add(_v.set(0,.45,0)),t('questDone',{v}),'green');questIdx++;newQuest();}
-  updateTips(dt);updateHUD(dt);updateCombo();
+  if(quest&&quest.done(quest.data)){measure(questIdx<TUT?'quest':'goal',quest.kind,'complete');if(questIdx===0)onboarding('first-quest');if(quest.kind==='chain')chainAdvance();const v=addCoins(quest.coins);AU.sfx.quest();floater(PL.pos.clone().add(_v.set(0,.45,0)),t('questDone',{v}),'green');celebrate(false);questIdx++;newQuest();}
+  updateHints(dt);updateTips(dt);updateHUD(dt);updateCombo();
 }
 // Feet on the ground: how deep a point lies inside the ground. On a branch the paws grip the round bark itself instead of the
 // widened walking surface of branchTop. Leaves the walking state (perch, perchBr) untouched.
@@ -3505,13 +3585,18 @@ bootProg(.9);await bootYield();const LT={js:performance.now()};
 // v1.16: the first frames upload every texture and buffer and build the shadow map and post-processing shaders, which froze the
 // screen on 99-100%. Render them behind the loading screen and only fade it out once frames come quickly.
 LT.compile=performance.now();bootProg(.96);await bootYield();
-setScreen('menu');requestAnimationFrame(frame);document.fonts?.ready.then(fitScreens);
+// v1.28 (Poki feedback: conversion to play): a first-time player skips the menu and lands in a Makkelijk run behind the loading
+// screen, so the first thing they see is the gecko in the jungle with the controls drawn on screen. The menu comes after the first
+// game over (or from the pause screen). ?menu=1 forces the old start for testing.
+const DIRECT=!save.tutorial&&!save.runs&&!Object.keys(save.best||{}).length&&!save.adult&&!/[?&]menu=1/.test(location.search);
+if(DIRECT){mode='easy';startGame();measure('start','direct','auto');}else setScreen('menu');
+requestAnimationFrame(frame);document.fonts?.ready.then(fitScreens);
 {await waitFrames(1);bootProg(.98);await waitFrames(1);bootProg(.99);await settleFrames();}
 bootProg(1);LT.end=performance.now();
 setTimeout(()=>{$('loading').style.opacity=0;setTimeout(()=>$('loading').remove(),400);},320);
 pokiInit.then(()=>{if(!save.lang&&detectLang()!==lang)applyLang(detectLang());measure('lang',lang,'start');measure('gfx','tier',TIER);Poki.loaded();
   {const b=ms=>{const s=ms/1000;return s<2?'s0-2':s<4?'s2-4':s<6?'s4-6':s<9?'s6-9':s<13?'s9-13':s<20?'s13-20':'s20+';};const end=LT.end;// the moment the loading screen left, not the moment the Poki SDK was ready
-   measure('loadtime','total',b(end));measure('loadtime','build',b(LT.js));measure('loadtime','compile',b(LT.compile-LT.js));measure('loadtime','frames',b(end-LT.compile));}measure('screen','menu','visible');onboarding('loaded');});
+   measure('loadtime','total',b(end));measure('loadtime','build',b(LT.js));measure('loadtime','compile',b(LT.compile-LT.js));measure('loadtime','frames',b(end-LT.compile));}if(!DIRECT)measure('screen','menu','visible');onboarding('loaded');});
 window.__gekko={logs,nearCover,onLog,studio:{THREE,Gecko,Poacher,animatePoacher,skinMaterial,SKINS,setScreen},get HAWK(){return HAWK;},startHawk,endHawk,hawkCover,chainState,chainStep,get warmSpots(){return warmSpots;},buildWarmSpots,climate,get combo(){return combo;},knotPress,get gnaw2(){return gnaw;},updateTongue,set tongueQ(v){tongueQ=v;},tongue,LT,hitPlayer,buyUpgrade,get upOffer(){return upOffer;},rockGround,groundBase,get camPos(){return camPos;},get camLook(){return camLook;},eatCricket,newQuest,get quest(){return quest;},get questIdx(){return questIdx;},set questIdx(v){questIdx=v;},startEvent,endEvent,get EVT(){return EVT;},set evLast(v){evLast=v;},gameOver,TIER,adaptQuality,get QUALITY(){return QUALITY;},get resScale(){return resScale;},get TI(){return TI;},step:(dt,n)=>{for(let i=0;i<n;i++){updateGame(dt);updateCamp(dt);updateCrickets(dt);}},get gnaw(){return gnaw;},get camoQ(){return camoQ;},set camoQ(v){camoQ=v;},updateCamera,smoothVisual,setCamo,mmIcon,drawMinimap,get NESTp(){return NEST;},setupCrickets,normalFromCanvas,cages,get CAMP(){return CAMP;},get NEST(){return NEST;},save,finale,renderShop,setShopTab:v=>{shopTab=v;},travel,buildWorld,gates,AREAS,get areaIdx(){return areaIdx;},get SPAWN(){return SPAWN;},stageIdx,PL,renderer,scene,updatePlayer,treeRadius,trunkR,rockTop,footSurf,climbSurf,updateClimb,get rockGrid(){return rockGrid;},ripples,get LAKES(){return LAKES;},groundAt,poachers,crickets,trees,boxes,rocks,startGame,setMode:m=>{mode=m;},get state(){return state;},camera,gecko,keys,get camYaw(){return camYaw;},set camYaw(v){camYaw=v;},set camPitch(v){camPitch=v;},set camDist(v){camDist=v;}};
 </script>
 </body>
