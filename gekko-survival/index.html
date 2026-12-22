@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Gekko Survival</title>
+<!-- v1.29: fetch the game code together with this page instead of after it (the module below is only read at the end) -->
+<link rel="modulepreload" href="lib/three-bundle.js">
+<link rel="modulepreload" href="i18n.js">
 <script>
 /* Poki SDK async laden. Niet op de eigen gamesite (github.io): daar meldt de SDK
    "unauthorized hosting" en mislukken zijn verzoeken. */
@@ -342,7 +345,7 @@ select.lang{appearance:none;-webkit-appearance:none;padding-right:12px;cursor:po
         <button class="play" id="playBtn" data-i18n="play">Spelen</button>
         <button class="ghost" id="shopBtn"><svg viewBox="0 0 24 24"><path d="M4 15c3-1 4-5 8-5 3 0 4 2 7 1M7 15l-1 3M10 13.5l1 4M15 11l1 4M18 11.5l2 2" stroke="#b9e44f" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="6" cy="14" r="1" fill="#b9e44f"/></svg><span data-i18n="geckos">Gekko's</span></button>
       </div>
-      <div class="menuFoot"><span class="coinsBig"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffc93c"/><circle cx="12" cy="12" r="7" fill="none" stroke="#c98a12" stroke-width="1.6"/></svg><span id="menuCoins">0</span></span><span id="menuBest"></span><button class="ghost gfx" id="gfxBtn">Graphics</button><select class="ghost gfx lang" id="langSel" data-i18n-aria="language" aria-label="Taal"></select><span class="ver">v1.28</span></div>
+      <div class="menuFoot"><span class="coinsBig"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffc93c"/><circle cx="12" cy="12" r="7" fill="none" stroke="#c98a12" stroke-width="1.6"/></svg><span id="menuCoins">0</span></span><span id="menuBest"></span><button class="ghost gfx" id="gfxBtn">Graphics</button><select class="ghost gfx lang" id="langSel" data-i18n-aria="language" aria-label="Taal"></select><span class="ver">v1.29</span></div>
       <div class="keys" data-i18n-html="keys"><span><kbd>WASD</kbd> lopen</span><span><kbd>Muis</kbd> kijken</span><span><kbd>Shift</kbd> sprinten</span><span><kbd>Spatie</kbd> springen</span><span><kbd>Klik</kbd>/<kbd>E</kbd> tong</span><span><kbd>F</kbd> drinken</span></div>
     </div>
   </div>
@@ -465,7 +468,14 @@ function setBar(id,p){const v=Math.round(Math.max(0,Math.min(1,p))*100),b=docume
 // boot: milestone p (0..1 of the steps) -> share of the expected loading time, for the smooth meter in the loading screen
 const LD_F=[[0,0],[.05,.03],[.2,.09],[.3,.14],[.8,.44],[.85,.47],[.9,.5],[.96,.7],[.98,.85],[.99,.95],[1,1]];
 const bootProg=p=>{let f=1;for(let i=1;i<LD_F.length;i++)if(p<=LD_F[i][0]){const a=LD_F[i-1],b=LD_F[i];f=a[1]+(b[1]-a[1])*(p-a[0])/(b[0]-a[0]);break;}window.__ld?.mark(f);};
-const bootYield=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
+// v1.29 (conversion to play): a hidden tab gets no animation frames, so loading used to stop dead when a player switched to another
+// tab or app and only went on once they came back. In a hidden tab the build now yields through a message port (not throttled like
+// timers), so the world is ready when they return; the run itself still waits until the page is visible (see the end of boot).
+const _yc=new MessageChannel(),_yq=[];_yc.port1.onmessage=()=>{const f=_yq.shift();if(f)f();};
+const yieldNow=r=>{if(document.hidden){_yq.push(r);_yc.port2.postMessage(0);}else requestAnimationFrame(()=>setTimeout(r,0));};
+const bootYield=()=>new Promise(yieldNow);
+const whenVisible=()=>new Promise(r=>{if(!document.hidden)return r();const f=()=>{if(document.hidden)return;document.removeEventListener('visibilitychange',f);r();};document.addEventListener('visibilitychange',f);});
+let hiddenInLoad=document.hidden;document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.__booted)hiddenInLoad=true;});
 bootProg(.05);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -1533,7 +1543,7 @@ const butterflies=[];
 // v1.22: while the world build waits for a frame, the running game (insects, camp, sounds) draws its random numbers from another
 // generator. It used to take them from the world's own seeded one, so an area could come out differently after every trip.
 const sideRnd=mulberry32((Date.now()^0x5f356495)|0);
-const frameYield=()=>new Promise(r=>{const w=rnd;rnd=sideRnd;requestAnimationFrame(()=>setTimeout(()=>{rnd=w;r();},0));});
+const frameYield=()=>new Promise(r=>{const w=rnd;rnd=sideRnd;yieldNow(()=>{rnd=w;r();});});
 let worldMap=null;
 function clearWorld(){world.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.isSprite){o.material.map?.dispose();o.material.dispose();}if(o.material&&o.material!==stoneMat&&(o.material.uniforms?.uOn||o.material.uniforms?.uCol))o.material.dispose();});world.clear();
   rockGrid.clear();trees.length=boxes.length=rocks.length=logs.length=exclusion.length=gates.length=farTiles.length=0;coverGrid.clear();leafM.length=leafC.length=leafCtr.length=0;stoneGeos.length=rockGeos.length=0;
@@ -1662,6 +1672,13 @@ function decorate(A){const D=A.deco;if(!D)return;const bins=new Map();
     const im=new THREE.InstancedMesh(spec.geo,mat,list.length);list.forEach((m,i)=>{im.setMatrixAt(i,m);im.setColorAt(i,_col.setScalar(R(.82,1.12)));});
     im.castShadow=!LOW&&spec.shadow===2;im.receiveShadow=true;NOREFL(im);tileInstanced(im,LOW?30:45,50);}}// v1.15: 50 m tiles so far decoration is really culled (v1.12 deco added ~90 draw calls at spawn)
 const _e2q=new THREE.Quaternion();
+/* v1.29 (conversion to play): the Poki export showed the first frames after loading took 4-6 s on most phones. Many phones lack
+   KHR_parallel_shader_compile, so compileAsync returned at once and every shader was really compiled while drawing the first frame.
+   Chrome compiles shaders in its GPU process and only makes the page wait when the result is asked for, so the world's materials
+   are now handed to the driver while the rest of the world is still being built: the compiling runs alongside the build. The
+   target is a stand-in for the composer's buffer (same colour space, no tone mapping), so the programs get the same keys. */
+let _ecRT=null;
+function earlyCompile(){try{_ecRT??=new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType});const prev=renderer.getRenderTarget();renderer.setRenderTarget(_ecRT);renderer.compile(scene,camera);renderer.setRenderTarget(prev);}catch(e){}}
 async function buildWorld(idx,prog=()=>{}){
   const A=AREAS[idx];areaTex(A);prog(.05);await frameYield();
   clearWorld();areaIdx=idx;AREA=A;rnd=mulberry32(A.seed);LAKES=A.lakes;TEMPLE=A.temple;
@@ -1682,7 +1699,7 @@ async function buildWorld(idx,prog=()=>{}){
       const bot=Math.min(terrainH(cx-hw,cz-hd),terrainH(cx+hw,cz-hd),terrainH(cx-hw,cz+hd),terrainH(cx+hw,cz+hd))-.25;
       const b=addBox(cx,cz,hw,hd,bot,bot+h);boxGeo(b,pick(A.stone));}
     for(let k=0;k<RI(2,4);k++){const cx=x+R(-5,5),cz=z+R(-5,5),s=R(.35,.6);const bot=terrainH(cx,cz)-.2;const b=addBox(cx,cz,s,s,bot,bot+s*1.6);boxGeo(b,pick(A.stone));}}
-  prog(.3);await frameYield();
+  earlyCompile();prog(.3);await frameYield();
   /* Trees */
   for(const T of A.trees){const n=N2(T.n);
     for(let i=0,t=0;i<n&&t<8000;t++){let x,z;
@@ -1714,7 +1731,7 @@ async function buildWorld(idx,prog=()=>{}){
   if(leafM.length){const geo=new THREE.PlaneGeometry(1.6,1.6);geo.setAttribute('aCenter',new THREE.InstancedBufferAttribute(new Float32Array(leafCtr),3));
     const im=new THREE.InstancedMesh(geo,leafMat,leafM.length);leafM.forEach((m,i)=>{im.setMatrixAt(i,m);im.setColorAt(i,leafC[i]);});
     im.castShadow=true;im.receiveShadow=true;im.userData.noAO=true;tileInstanced(im);}
-  prog(.72);await frameYield();
+  earlyCompile();prog(.72);await frameYield();
   {const N=A.grass?(LOW?16000:36000):0,NR_=Math.round((LOW?1500:3500)*A.reeds);const im=new THREE.InstancedMesh(BLADE,grassMat,Math.max(1,N+NR_));let n=0;const col=new THREE.Color();
  for(let t=0;t<N*5&&n<N;t++){const x=R(-HALF+8,HALF-8),z=R(-HALF+8,HALF-8);const d=grassDensity(x,z);if(rnd()>d)continue;if(excluded(x,z,-1)||onLog(x,z,-.05))continue;
    _q.setFromAxisAngle(new V3(0,1,0),R(0,6.28));_s.set(R(.03,.055),R(.2,.45),R(.03,.055));_p.set(x,terrainH(x,z)-.02,z);_m.compose(_p,_q,_s);im.setMatrixAt(n,_m);
@@ -1735,7 +1752,7 @@ async function buildWorld(idx,prog=()=>{}){
  im.count=n;im.receiveShadow=true;world.add(im);
  const fl=new THREE.InstancedMesh(lily.flGeo.clone(),lily.flMat,Math.max(1,Math.ceil(n/5)));let f=0;
  for(let i=0;i<n&&f<fl.count;i+=5){im.getMatrixAt(i,_m);_p.setFromMatrixPosition(_m);_m.makeTranslation(_p.x+.05,WATER_Y+.05,_p.z);fl.setMatrixAt(f++,_m);}fl.count=f;world.add(fl);}
-  prog(.85);await frameYield();
+  earlyCompile();prog(.85);await frameYield();
   /* Contact shading: darker ground around trunks and stones */
   {const col=terrainMesh.geometry.attributes.color,pos=terrainMesh.geometry.attributes.position;const W=SEG+1;const sn=A.id==='snow'?.45:1;
    const dark=(cx,cz,r,k)=>{k*=sn;const i0=Math.max(0,Math.floor((cx-r+HALF)/STEP)),i1=Math.min(SEG,Math.ceil((cx+r+HALF)/STEP)),j0=Math.max(0,Math.floor((cz-r+HALF)/STEP)),j1=Math.min(SEG,Math.ceil((cz+r+HALF)/STEP));
@@ -3569,8 +3586,14 @@ document.addEventListener('fullscreenchange',queueResize);
 /* =====================================================================
    Boot
    ===================================================================== */
-applyLang(save.lang||detectLang());applyQuality(QUALITY);placeGeckoAtSpawn();camPos.copy(PL.pos).add(_v.set(2,1,2));setupCrickets(14);renderModes();
-bootProg(.9);await bootYield();const LT={js:performance.now()};
+// v1.28 (Poki feedback: conversion to play): a first-time player skips the menu and lands in a Makkelijk run behind the loading
+// screen, so the first thing they see is the gecko in the jungle with the controls drawn on screen. The menu comes after the first
+// game over (or from the pause screen). ?menu=1 forces the old start for testing.
+const DIRECT=!save.tutorial&&!save.runs&&!Object.keys(save.best||{}).length&&!save.adult&&!/[?&]menu=1/.test(location.search);
+// v1.29: the menu's crickets are only placed when the menu comes; a direct start places the run's own crickets (warmBugs below
+// still has every insect in the scene for the shader compile).
+applyLang(save.lang||detectLang());applyQuality(QUALITY);placeGeckoAtSpawn();camPos.copy(PL.pos).add(_v.set(2,1,2));if(!DIRECT)setupCrickets(14);renderModes();
+bootProg(.9);await bootYield();const LT={js:performance.now()};measure('loading','reached','world');
 // Compile every shader before the menu shows. compileAsync lets the GPU driver compile in parallel (KHR_parallel_shader_compile)
 // while the page keeps painting; the bar creeps on meanwhile. A timeout keeps a stuck driver from blocking the game.
 {const wp=new Poacher(SPAWN.x+2,SPAWN.z+2);if(!hawkMesh)hawkMesh=makeHawk();scene.add(hawkMesh.g,hawkMesh.sh);hawkMesh.g.visible=hawkMesh.sh.visible=true;const wb=warmBugs();const ws=waterSimple&&waterSimple.visible,wm=waterMirror&&waterMirror.visible;if(waterSimple)waterSimple.visible=true;if(waterMirror)waterMirror.visible=true;
@@ -3584,18 +3607,18 @@ bootProg(.9);await bootYield();const LT={js:performance.now()};
  if(waterSimple)waterSimple.visible=ws;if(waterMirror)waterMirror.visible=wm;wp.dispose();scene.remove(hawkMesh.g,hawkMesh.sh);for(const g of wb)scene.remove(g);}
 // v1.16: the first frames upload every texture and buffer and build the shadow map and post-processing shaders, which froze the
 // screen on 99-100%. Render them behind the loading screen and only fade it out once frames come quickly.
-LT.compile=performance.now();bootProg(.96);await bootYield();
-// v1.28 (Poki feedback: conversion to play): a first-time player skips the menu and lands in a Makkelijk run behind the loading
-// screen, so the first thing they see is the gecko in the jungle with the controls drawn on screen. The menu comes after the first
-// game over (or from the pause screen). ?menu=1 forces the old start for testing.
-const DIRECT=!save.tutorial&&!save.runs&&!Object.keys(save.best||{}).length&&!save.adult&&!/[?&]menu=1/.test(location.search);
+LT.compile=performance.now();measure('loading','reached','shaders');bootProg(.96);await bootYield();
+// v1.29: a player who switched to another tab or app while loading finds the game ready when they come back; the run (and the
+// first frames, which need the page to be visible) only start then, so nobody misses the start of their first run.
+if(document.hidden){LT.wait0=performance.now();await whenVisible();LT.waited=performance.now()-LT.wait0;}
 if(DIRECT){mode='easy';startGame();measure('start','direct','auto');}else setScreen('menu');
 requestAnimationFrame(frame);document.fonts?.ready.then(fitScreens);
 {await waitFrames(1);bootProg(.98);await waitFrames(1);bootProg(.99);await settleFrames();}
-bootProg(1);LT.end=performance.now();
+bootProg(1);LT.end=performance.now();window.__booted=true;
 setTimeout(()=>{$('loading').style.opacity=0;setTimeout(()=>$('loading').remove(),400);},320);
 pokiInit.then(()=>{if(!save.lang&&detectLang()!==lang)applyLang(detectLang());measure('lang',lang,'start');measure('gfx','tier',TIER);Poki.loaded();
-  {const b=ms=>{const s=ms/1000;return s<2?'s0-2':s<4?'s2-4':s<6?'s4-6':s<9?'s6-9':s<13?'s9-13':s<20?'s13-20':'s20+';};const end=LT.end;// the moment the loading screen left, not the moment the Poki SDK was ready
+  measure('gpu','parallel-compile',renderer.extensions.has('KHR_parallel_shader_compile')?'yes':'no');if(hiddenInLoad)measure('loading','hidden',LT.waited>0?'waited':'back');
+  {const b=ms=>{const s=ms/1000;return s<2?'s0-2':s<4?'s2-4':s<6?'s4-6':s<9?'s6-9':s<13?'s9-13':s<20?'s13-20':'s20+';};const end=LT.end-(LT.waited||0);// the moment the loading screen left, not the moment the Poki SDK was ready
    measure('loadtime','total',b(end));measure('loadtime','build',b(LT.js));measure('loadtime','compile',b(LT.compile-LT.js));measure('loadtime','frames',b(end-LT.compile));}if(!DIRECT)measure('screen','menu','visible');onboarding('loaded');});
 window.__gekko={logs,nearCover,onLog,studio:{THREE,Gecko,Poacher,animatePoacher,skinMaterial,SKINS,setScreen},get HAWK(){return HAWK;},startHawk,endHawk,hawkCover,chainState,chainStep,get warmSpots(){return warmSpots;},buildWarmSpots,climate,get combo(){return combo;},knotPress,get gnaw2(){return gnaw;},updateTongue,set tongueQ(v){tongueQ=v;},tongue,LT,hitPlayer,buyUpgrade,get upOffer(){return upOffer;},rockGround,groundBase,get camPos(){return camPos;},get camLook(){return camLook;},eatCricket,newQuest,get quest(){return quest;},get questIdx(){return questIdx;},set questIdx(v){questIdx=v;},startEvent,endEvent,get EVT(){return EVT;},set evLast(v){evLast=v;},gameOver,TIER,adaptQuality,get QUALITY(){return QUALITY;},get resScale(){return resScale;},get TI(){return TI;},step:(dt,n)=>{for(let i=0;i<n;i++){updateGame(dt);updateCamp(dt);updateCrickets(dt);}},get gnaw(){return gnaw;},get camoQ(){return camoQ;},set camoQ(v){camoQ=v;},updateCamera,smoothVisual,setCamo,mmIcon,drawMinimap,get NESTp(){return NEST;},setupCrickets,normalFromCanvas,cages,get CAMP(){return CAMP;},get NEST(){return NEST;},save,finale,renderShop,setShopTab:v=>{shopTab=v;},travel,buildWorld,gates,AREAS,get areaIdx(){return areaIdx;},get SPAWN(){return SPAWN;},stageIdx,PL,renderer,scene,updatePlayer,treeRadius,trunkR,rockTop,footSurf,climbSurf,updateClimb,get rockGrid(){return rockGrid;},ripples,get LAKES(){return LAKES;},groundAt,poachers,crickets,trees,boxes,rocks,startGame,setMode:m=>{mode=m;},get state(){return state;},camera,gecko,keys,get camYaw(){return camYaw;},set camYaw(v){camYaw=v;},set camPitch(v){camPitch=v;},set camDist(v){camDist=v;}};
 </script>
