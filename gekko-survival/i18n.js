@@ -438,3 +438,20 @@ zh:{missFloat:'没抓到！',knotMiss:'咔！声音太大了……',knotPerfect:
   over:{hawk:['被抓走了！','鹰抓住了你。它盘旋时，躲到树下或高高的植物里。'],cold:['冻僵了','你太冷了。要及时在晒太阳的石头上取暖。'],heat:['热晕了','你太热了。太阳毒辣时待在阴凉处或水里。']}},
 };
 for(const l in V123){const {over,...rest}=V123[l];Object.assign(TR[l],rest);Object.assign(TR[l].over,over);}
+/* v1.28: praise words for celebrations, the safe first run and the next gecko as a goal */
+const V128={
+ en:{praise:['Great!','Awesome!','Well done!','Super!','Nice one!'],safeTitle:'Phew, close one!',safeText:'In your first minutes you get a second chance. Keep away from the poachers!',nextGecko:'Next gecko: {name}',geckoReady:'{name} can now be unlocked under Geckos!',geckoReadyT:'New gecko!'},
+ nl:{praise:['Goed zo!','Geweldig!','Top!','Super!','Lekker bezig!'],safeTitle:'Pfoe, net op tijd!',safeText:'In je eerste minuten krijg je nog een kans. Blijf uit de buurt van de stropers!',nextGecko:'Volgende gekko: {name}',geckoReady:'{name} kun je nu vrijspelen bij Gekko\'s!',geckoReadyT:'Nieuwe gekko!'},
+ de:{praise:['Super!','Klasse!','Gut gemacht!','Toll!','Spitze!'],safeTitle:'Puh, knapp!',safeText:'In deinen ersten Minuten bekommst du noch eine Chance. Halte dich von den Wilderern fern!',nextGecko:'Nächster Gecko: {name}',geckoReady:'{name} kannst du jetzt bei Geckos freischalten!',geckoReadyT:'Neuer Gecko!'},
+ fr:{praise:['Bravo !','Génial !','Super !','Bien joué !','Excellent !'],safeTitle:'Ouf, de justesse !',safeText:'Pendant tes premières minutes, tu as une seconde chance. Reste loin des braconniers !',nextGecko:'Prochain gecko : {name}',geckoReady:'Tu peux maintenant débloquer {name} dans Geckos !',geckoReadyT:'Nouveau gecko !'},
+ es:{praise:['¡Genial!','¡Increíble!','¡Bien hecho!','¡Súper!','¡Muy bien!'],safeTitle:'¡Uf, por poco!',safeText:'En tus primeros minutos tienes otra oportunidad. ¡Aléjate de los cazadores!',nextGecko:'Siguiente gecko: {name}',geckoReady:'¡Ya puedes desbloquear a {name} en Geckos!',geckoReadyT:'¡Nuevo gecko!'},
+ pt:{praise:['Boa!','Incrível!','Muito bem!','Super!','Mandou bem!'],safeTitle:'Ufa, foi por pouco!',safeText:'Nos primeiros minutos você ganha outra chance. Fique longe dos caçadores!',nextGecko:'Próxima lagartixa: {name}',geckoReady:'Agora você pode desbloquear {name} em Lagartixas!',geckoReadyT:'Nova lagartixa!'},
+ it:{praise:['Ottimo!','Fantastico!','Ben fatto!','Super!','Bravo!'],safeTitle:'Uff, per un pelo!',safeText:'Nei primi minuti hai un\'altra possibilità. Stai lontano dai bracconieri!',nextGecko:'Prossimo geco: {name}',geckoReady:'Ora puoi sbloccare {name} in Gechi!',geckoReadyT:'Nuovo geco!'},
+ pl:{praise:['Super!','Świetnie!','Brawo!','Ekstra!','Dobra robota!'],safeTitle:'Uff, było blisko!',safeText:'W pierwszych minutach dostajesz drugą szansę. Trzymaj się z dala od kłusowników!',nextGecko:'Następny gekon: {name}',geckoReady:'{name} możesz teraz odblokować w Gekonach!',geckoReadyT:'Nowy gekon!'},
+ tr:{praise:['Harika!','Süper!','Aferin!','Mükemmel!','Çok iyi!'],safeTitle:'Oh, kıl payı!',safeText:'İlk dakikalarında bir şans daha var. Kaçak avcılardan uzak dur!',nextGecko:'Sıradaki kertenkele: {name}',geckoReady:'{name} artık Kertenkeleler bölümünde açılabilir!',geckoReadyT:'Yeni kertenkele!'},
+ ru:{praise:['Отлично!','Супер!','Молодец!','Здорово!','Класс!'],safeTitle:'Фух, едва успел!',safeText:'В первые минуты у тебя есть ещё один шанс. Держись подальше от браконьеров!',nextGecko:'Следующий геккон: {name}',geckoReady:'{name} теперь можно открыть в разделе Гекконы!',geckoReadyT:'Новый геккон!'},
+ ja:{praise:['すごい！','やったね！','いいね！','最高！','ナイス！'],safeTitle:'ふう、あぶなかった！',safeText:'最初の数分はもう一度チャンスがあります。密猟者から離れよう！',nextGecko:'次のヤモリ：{name}',geckoReady:'{name}をヤモリ画面で解放できます！',geckoReadyT:'新しいヤモリ！'},
+ ko:{praise:['훌륭해요!','멋져요!','잘했어요!','최고!','좋아요!'],safeTitle:'휴, 아슬아슬했어요!',safeText:'처음 몇 분 동안은 한 번 더 기회가 있어요. 밀렵꾼을 피하세요!',nextGecko:'다음 도마뱀붙이: {name}',geckoReady:'이제 도마뱀붙이 메뉴에서 {name}을(를) 잠금 해제할 수 있어요!',geckoReadyT:'새 도마뱀붙이!'},
+ zh:{praise:['太棒了！','真厉害！','干得好！','超赞！','好样的！'],safeTitle:'呼，好险！',safeText:'刚开始的几分钟里你还有一次机会。远离偷猎者！',nextGecko:'下一只壁虎：{name}',geckoReady:'现在可以在壁虎页面解锁{name}了！',geckoReadyT:'新壁虎！'},
+};
+for(const l in V128)Object.assign(TR[l],V128[l]);
