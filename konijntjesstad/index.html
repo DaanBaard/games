@@ -28,7 +28,7 @@
   if (/iPhone|iPad|Android/i.test(navigator.userAgent)) fout("Konijntjesstad speel je op een computer met toetsenbord en muis.");
   else createUnityInstance(canvas, {
     dataUrl: "Build/konijntjesstad.data.unityweb", frameworkUrl: "Build/konijntjesstad.framework.js.unityweb", codeUrl: "Build/konijntjesstad.wasm.unityweb",
-    streamingAssetsUrl: "StreamingAssets", companyName: "Konijntjesstad", productName: "Konijntjesstad", productVersion: "1.0.0",
+    streamingAssetsUrl: "StreamingAssets", companyName: "Konijntjesstad", productName: "Konijntjesstad", productVersion: "1.1.0",
     devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.25), showBanner: (m, t) => { if (t === "error") fout(m); }
   }, v => el("vul").style.width = Math.round(v * 100) + "%").then(u => { window.spel = u; clearInterval(wissel); el("laden").style.opacity = 0; setTimeout(() => el("laden").remove(), 700); canvas.focus(); })
     .catch(e => fout("Laden is niet gelukt: " + e));
