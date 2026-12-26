@@ -1,0 +1,37 @@
+﻿<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Konijntjesstad</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #17100c; overflow: hidden; font-family: "Trebuchet MS", system-ui, sans-serif; color: #fff4db; }
+  #spel { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+  #laden { position: fixed; inset: 0; background: #17100c url("laden.jpg") center / cover no-repeat; display: flex; align-items: flex-end; transition: opacity .6s; }
+  #laden::before { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 45%, rgba(23, 16, 12, .92)); }
+  #vak { position: relative; width: min(680px, 88vw); margin: 0 auto 7vh; text-align: center; }
+  #vak p { margin: 0 0 14px; font-size: 18px; text-shadow: 0 1px 4px #000; }
+  #baan { height: 16px; border-radius: 9px; background: rgba(255, 244, 219, .22); overflow: hidden; }
+  #vul { height: 100%; width: 0; border-radius: 9px; background: #ff8f24; transition: width .25s; }
+</style>
+</head>
+<body>
+<canvas id="spel" tabindex="-1"></canvas>
+<div id="laden"><div id="vak"><p id="tekst">Konijntjes worden wakker gemaakt...</p><div id="baan"><div id="vul"></div></div></div></div>
+<script src="Build/konijntjesstad.loader.js"></script>
+<script>
+  const el = id => document.getElementById(id), canvas = el("spel");
+  const regels = ["Konijntjes worden wakker gemaakt...", "Keutels worden gedraaid...", "Limo zoekt zijn plakpootjes...", "Wortels worden geplant...", "De Roestbak wil niet starten...", "Iemand heeft hier gescheten..."];
+  let r = 0; const wissel = setInterval(() => el("tekst").textContent = regels[++r % regels.length], 3500);
+  const fout = t => { clearInterval(wissel); el("tekst").textContent = t; };
+  canvas.addEventListener("contextmenu", e => e.preventDefault());
+  if (/iPhone|iPad|Android/i.test(navigator.userAgent)) fout("Konijntjesstad speel je op een computer met toetsenbord en muis.");
+  else createUnityInstance(canvas, {
+    dataUrl: "Build/konijntjesstad.data.unityweb", frameworkUrl: "Build/konijntjesstad.framework.js.unityweb", codeUrl: "Build/konijntjesstad.wasm.unityweb",
+    streamingAssetsUrl: "StreamingAssets", companyName: "Konijntjesstad", productName: "Konijntjesstad", productVersion: "1.0.0",
+    devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.25), showBanner: (m, t) => { if (t === "error") fout(m); }
+  }, v => el("vul").style.width = Math.round(v * 100) + "%").then(u => { window.spel = u; clearInterval(wissel); el("laden").style.opacity = 0; setTimeout(() => el("laden").remove(), 700); canvas.focus(); })
+    .catch(e => fout("Laden is niet gelukt: " + e));
+</script>
+</body>
+</html>
