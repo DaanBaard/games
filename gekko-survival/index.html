@@ -345,7 +345,7 @@ select.lang{appearance:none;-webkit-appearance:none;padding-right:12px;cursor:po
         <button class="play" id="playBtn" data-i18n="play">Spelen</button>
         <button class="ghost" id="shopBtn"><svg viewBox="0 0 24 24"><path d="M4 15c3-1 4-5 8-5 3 0 4 2 7 1M7 15l-1 3M10 13.5l1 4M15 11l1 4M18 11.5l2 2" stroke="#b9e44f" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="6" cy="14" r="1" fill="#b9e44f"/></svg><span data-i18n="geckos">Gekko's</span></button>
       </div>
-      <div class="menuFoot"><span class="coinsBig"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffc93c"/><circle cx="12" cy="12" r="7" fill="none" stroke="#c98a12" stroke-width="1.6"/></svg><span id="menuCoins">0</span></span><span id="menuBest"></span><button class="ghost gfx" id="gfxBtn">Graphics</button><select class="ghost gfx lang" id="langSel" data-i18n-aria="language" aria-label="Taal"></select><span class="ver">v1.29</span></div>
+      <div class="menuFoot"><span class="coinsBig"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffc93c"/><circle cx="12" cy="12" r="7" fill="none" stroke="#c98a12" stroke-width="1.6"/></svg><span id="menuCoins">0</span></span><span id="menuBest"></span><button class="ghost gfx" id="gfxBtn">Graphics</button><select class="ghost gfx lang" id="langSel" data-i18n-aria="language" aria-label="Taal"></select><span class="ver">v1.30</span></div>
       <div class="keys" data-i18n-html="keys"><span><kbd>WASD</kbd> lopen</span><span><kbd>Muis</kbd> kijken</span><span><kbd>Shift</kbd> sprinten</span><span><kbd>Spatie</kbd> springen</span><span><kbd>Klik</kbd>/<kbd>E</kbd> tong</span><span><kbd>F</kbd> drinken</span></div>
     </div>
   </div>
@@ -517,15 +517,21 @@ let adBusy=false;
 const quiet=r=>{if(r&&typeof r.then==='function')Promise.resolve(r).catch(()=>{});return r;};
 // v1.28: a first-time player goes straight into a run while the loading screen is still up, so gameplayStart can be asked for
 // before gameLoadingFinished. Poki wants them in the right order: gameplayStart waits until loaded() has been sent.
-const Poki={playing:false,loadedSent:false,
+// v1.30: Poki's inspector also wants gameplayStart to follow a player interaction ("Gameplay was fired without a player
+// interaction"). The direct start runs without one, so gameplayStart now waits for the first key, click or tap as well.
+// gameplayStop is only sent after a gameplayStart that really went out.
+const Poki={playing:false,loadedSent:false,acted:false,sent:false,
   init(){return Promise.resolve(window.__pokiReady).catch(()=>false).then(()=>{try{if(sdk()?.init)return Promise.resolve(sdk().init()).catch(()=>{});}catch(e){}});},
-  start(){if(this.playing)return;this.playing=true;if(!this.loadedSent)return;try{quiet(sdk()?.gameplayStart());}catch(e){}},
-  stop(){if(!this.playing)return;this.playing=false;if(!this.loadedSent)return;try{quiet(sdk()?.gameplayStop());}catch(e){}},
-  loaded(){if(this.loadedSent)return;this.loadedSent=true;try{quiet(sdk()?.gameLoadingFinished());}catch(e){}if(this.playing)try{quiet(sdk()?.gameplayStart());}catch(e){}},
+  send(){if(!this.playing||this.sent||!this.loadedSent||!this.acted)return;this.sent=true;try{quiet(sdk()?.gameplayStart());}catch(e){}},
+  start(){if(this.playing)return;this.playing=true;this.send();},
+  stop(){if(!this.playing)return;this.playing=false;if(!this.sent)return;this.sent=false;try{quiet(sdk()?.gameplayStop());}catch(e){}},
+  loaded(){if(this.loadedSent)return;this.loadedSent=true;try{quiet(sdk()?.gameLoadingFinished());}catch(e){}this.send();},
+  act(){if(this.acted)return;this.acted=true;this.send();},
   hasRewarded(){return typeof sdk()?.rewardedBreak==='function';},
   async brk(){if(!sdk()?.commercialBreak)return;this.stop();adBusy=true;AU.duck(true);try{await sdk().commercialBreak(()=>{});}catch(e){}adBusy=false;AU.duck(false);},
   async reward(){if(!this.hasRewarded())return false;this.stop();adBusy=true;AU.duck(true);let ok=false;try{ok=!!(await sdk().rewardedBreak(()=>{}));}catch(e){}adBusy=false;AU.duck(false);return ok;},
 };
+for(const ev of ['pointerdown','keydown','touchstart'])addEventListener(ev,e=>{if(e.isTrusted)Poki.act();},{capture:true,passive:true});
 const pokiInit=Poki.init();let pokiOk=false;const measureQ=[];pokiInit.then(()=>{pokiOk=true;for(const a of measureQ.splice(0))measure(...a);});
 
 /* Poki game events (measure), same approach as the other games on the site: a first-time onboarding funnel,
