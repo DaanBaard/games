@@ -58,6 +58,17 @@ function mixHex(a, b, t) {
 }
 
 // ---------- language
+// v0.13: A/B test. Poki data for v0.12 (faster early game) was worse than v0.9: players left sooner, the share that finished
+// island 1 stayed the same. Both variants now use the v0.9/v0.10 pacing again; variant b adds more surprises
+// (golden clouds and power-ups) in the first minutes. The variant is kept per browser and sent with every version event.
+const AB = (() => {
+  try {
+    const q = (location.search.match(/[?&]ab=([ab])/) || [])[1]; if (q) return q;
+    let v = localStorage.getItem('birdbloom_ab');
+    if (v !== 'a' && v !== 'b') { v = Math.random() < 0.5 ? 'a' : 'b'; localStorage.setItem('birdbloom_ab', v); }
+    return v;
+  } catch (e) { return 'a'; }
+})();
 const LANGS = { en: 'English', pt: 'Português', es: 'Español', fr: 'Français', de: 'Deutsch', it: 'Italiano', tr: 'Türkçe', ru: 'Русский', pl: 'Polski', nl: 'Nederlands', ja: '日本語', ko: '한국어', zh: '中文' };
 const LANG_KEY = 'birdbloom_lang';
 function detectLang() {
@@ -343,10 +354,10 @@ const COL = {
 
 // ---------- game data
 const CROPS = {
-  carrot: { need: 2, grow: 2.5, coins: 5 }, // v0.12: need 2, so the first two clouds (one merge) already grow the first crop // v0.11: faster first crops (Poki data: 36% left in minute 1)
-  sunflower: { need: 6, grow: 3.5, coins: 12 },
-  strawberry: { need: 10, grow: 4, coins: 28 },
-  pumpkin: { need: 16, grow: 5.5, coins: 50 },
+  carrot: { need: 3, grow: 4, coins: 5 }, // v0.13: back to the v0.10 values (the faster v0.11/v0.12 start lowered play time)
+  sunflower: { need: 6, grow: 5, coins: 12 },
+  strawberry: { need: 10, grow: 5, coins: 28 },
+  pumpkin: { need: 16, grow: 7, coins: 50 },
   blueberry: { need: 24, grow: 6, coins: 80 },
   melon: { need: 40, grow: 9, coins: 150 },
   tulip: { need: 64, grow: 8, coins: 280 },
@@ -406,7 +417,7 @@ const PADS = [
   { id: 'spd1', z: 0, x: -230, y: 40, cost: 45, type: 'speed', req: ['f2', 'cap1'] },
   { id: 'f3', z: 0, x: -190, y: 170, cost: 55, type: 'field', crop: 'carrot', req: ['f2'] },
   { id: 'sp1', z: 0, x: 330, y: 210, cost: 70, type: 'spring', req: ['f3'] },
-  { id: 'bee1', z: 0, x: 110, y: 180, cost: 90, type: 'bee', req: ['f3'] }, // v0.12: helper bee earlier (was after sp1)
+  { id: 'bee1', z: 0, x: 110, y: 180, cost: 90, type: 'bee', req: ['sp1'] },
   { id: 'f4', z: 0, x: -50, y: 170, cost: 100, type: 'field', crop: 'sunflower', req: ['f3', 'sp1'] },
   { id: 'br1', z: 0, x: 440, y: 40, cost: 100, type: 'bridge', to: 1, req: ['f3'] },
 
@@ -455,10 +466,6 @@ const PADS = [
   { id: 'up3b', z: 3, x: -50, y: -1000, cost: 1300, type: 'upgrade', req: ['up3a', 'z3f2'] },
   { id: 'up3c', z: 3, x: -50, y: -1000, cost: 2000, type: 'upgrade', req: ['up3b', 'z3f3'] }
 ];
-// v0.11: cheaper sky islands. Poki data (v0.9): only 28% finished island 1 and a quarter of those finished island 2;
-// real players build about half as fast as the bot, so island 2 (minutes 3–10) was where most of them stopped.
-const SKY_COST = [0.75, 0.7, 0.85, 0.9];
-PADS.forEach(p => { if (p.cost > 5) p.cost = Math.round(p.cost * SKY_COST[p.z] / 5) * 5; });
 // v0.9 islands (space z4–z8, jungle z9–z14) share one layout of slots, relative to the island centre:
 // T = top row of fields, M = middle row of buildings, B = bottom row of fields, R/L/U/D = bridge exits.
 const SLOT = {
@@ -540,7 +547,7 @@ const FIELD_W = 124, FIELD_H = 86;
 const BASE_SPEED = 250;
 const SPRING_EVERY = 2.0, SPRING_MAX = 5, PUFF_MAX = 42;
 const SKEY = 'drizzlings_save_v1'; // old key kept on purpose so existing progress survives the rename
-const VERSION = '0.12';
+const VERSION = '0.13';
 
 const fullW = t => Math.pow(2, t - 1);
 const cloudR = w => 18 + 7 * (Math.log2(Math.max(w, 0.2)) + 1);
@@ -548,7 +555,7 @@ const tierOf = w => Math.max(1, Math.ceil(Math.log2(Math.max(w, 1e-6)) - 1e-6) +
 const isFull = c => c.water >= fullW(c.tier) - 1e-6;
 
 // ---------- state
-const S = { coins: 0, built: new Set(), flags: { collected: 0, rained: 0, harvested: 0, merged: 0 }, zone: 0, time: 0, boost: 0, goldT: 30, stash: {}, miss: [], mi: 0, stars: 0, hat: -1, w: 0, pw: {}, orbT: 0, zs: 0 }; // zs: play time (S.time) at which the current island started
+const S = { coins: 0, built: new Set(), flags: { collected: 0, rained: 0, harvested: 0, merged: 0 }, zone: 0, time: 0, boost: 0, goldT: AB === 'b' ? 25 : 55, stash: {}, miss: [], mi: 0, stars: 0, hat: -1, w: 0, pw: {}, orbT: 0, zs: 0 }; // zs: play time (S.time) at which the current island started
 const P = { x: 0, y: 30, vx: 0, vy: 0, r: 26, look: 0, squash: 0, hover: 0, fullCd: 0, face: 1, flap: 0, blink: 0, nextBlink: 2 };
 let fields = [], springs = [], puffs = [], trail = [], bees = [], hives = [], parts = [], floaters = [], coinFx = [], toasts = [];
 let rainers = [], homes = [], orbs = []; // v0.9: rain helpers (UFO, toucan), helper homes, power-up orbs
@@ -609,9 +616,9 @@ function evOnce(c, w, a) { const k = c + '|' + w + '|' + a; if (EV.once.has(k)) 
 // previous one, and island/world timing on play time (S.time), so it also adds up over several visits
 const MIN_KEYS = [1, 2, 3, 5, 8, 12, 20, 30, 45, 60, 90, 120];
 function minKey(sec) { const m = sec / 60; for (const k of MIN_KEYS) if (m < k) return 'lt' + k + 'm'; return '120m-plus'; }
-function vMark(what) { evOnce('version', 'v' + VERSION, what); }
+function vMark(what) { evOnce('version', 'v' + VERSION + AB, what); }
 function islandComplete(z) {
-  ev('island', islandKey(z), 'complete');
+  ev('island', islandKey(z), 'complete'); vMark(islandKey(z)); // v0.13: island funnel per A/B variant
   if (S.zs !== null) ev('island-time', islandKey(z), minKey(S.time - S.zs));   // how long this island took
   ev('island-reach', islandKey(z), minKey(S.time));                            // total play time to finish it
   S.zs = S.time;
@@ -629,7 +636,7 @@ function trackTime(dt) {
     ev('time', EV.isNew ? 'new' : 'returning', 'm' + m);      // playtime histogram, first visit vs. returning
     ev('progress', 'm' + m, islandKey(S.zone));                 // which island players are on at minute m
     ev('builds', 'm' + m, 'b' + Math.min(S.built.size, 150));    // how far they built by minute m
-    if ([1, 3, 5, 10, 20, 30].includes(m)) vMark('m' + m);
+    if ([1, 2, 3, 5, 7, 10, 15, 20, 30, 45, 60].includes(m)) vMark('m' + m);
   }
 }
 function tutStep(step) {
@@ -1068,15 +1075,9 @@ function resolveMerges() {
 function tryPickup(p) {
   if (p.gold) { catchGolden(p); return; }
   if (!canAdd(p.tier)) {
-    // v0.11: a full herd used to bounce clouds away (65% of new players hit "FULL!", most in their first minute).
-    // Now the cloud pops into a few coins: catching always pays, raining on fields still pays more.
-    if (P.fullCd <= 0) { floater(P.x, P.y - 80, T('full'), COL.red, 30); P.fullCd = 2.5; hudCapFlash = 1; herdWasFull = true; evOnce('herd', 'full', 'cap' + cap()); }
-    const Z = ZONES[S.zone], crop = CROPS[Z.crops[0]], v = Math.max(1, Math.round(crop.coins / crop.need * 0.3 * p.water));
-    puffs.splice(puffs.indexOf(p), 1);
-    if (p.origin) p.origin.n = Math.max(0, p.origin.n - 1);
-    spawnCoins(p.x, p.y, v, 'player'); floater(p.x, p.y - 40, '+' + fmt(v), '#ffe36b', 24);
-    AU.pop(p.tier); puffBurst(p.x, p.y, 6, 0.8);
-    evOnce('herd', 'overflow', 'coins');
+    // v0.13: back to the v0.10 bounce (v0.11 turned the cloud into coins, which made catching feel pointless)
+    if (P.fullCd <= 0) { floater(P.x, P.y - 80, T('full'), COL.red, 30); AU.bonk(); P.fullCd = 1.4; hudCapFlash = 1; herdWasFull = true; evOnce('herd', 'full', 'cap' + cap()); }
+    const a = Math.atan2(p.y - P.y, p.x - P.x); p.vx = Math.cos(a) * 160; p.vy = Math.sin(a) * 160;
     return;
   }
   puffs.splice(puffs.indexOf(p), 1);
@@ -1093,7 +1094,8 @@ function tryPickup(p) {
 }
 function catchGolden(p) {
   puffs.splice(puffs.indexOf(p), 1);
-  const v = Math.max(20, Math.round(incomeRate * 25 + 15 * (S.zone + 1) * (S.zone + 1)));
+  // v0.13 variant b: golden clouds come about 1.7x as often, so each pays 0.6x: more surprises, not a faster economy
+  const v = Math.max(20, Math.round((incomeRate * 25 + 15 * (S.zone + 1) * (S.zone + 1)) * (AB === 'b' ? 0.6 : 1)));
   spawnCoins(p.x, p.y, v, 'player');
   burst(p.x, p.y, 34, 'confetti', ['#ffd23f', '#ff6fa8', '#4cc3ff', '#7ee26b', '#b58cff'], 320, 1.4);
   floater(p.x, p.y - 70, T('lucky') + ' +' + fmt(v), '#ffe36b', 40);
@@ -1563,7 +1565,7 @@ function updateHives(dt) {
 
 function updateGolden(dt) {
   if (S.time > S.goldT && !puffs.some(p => p.gold) && started) {
-    S.goldT = S.time + rand(55, 85);
+    S.goldT = S.time + (AB === 'b' ? rand(35, 50) : rand(55, 85));
     for (let i = 0; i < 30; i++) {
       const z = ZONES[pick(zonesOpen())], a = rand(0, TAU), rr = Math.sqrt(Math.random()) * 0.75;
       const x = z.cx + Math.cos(a) * z.rx * rr, y = z.cy + Math.sin(a) * z.ry * rr;
@@ -1612,8 +1614,9 @@ function spawnOrb(x, y, id, pop) {
 function updateOrbs(dt) {
   // v0.12: power-ups also drop in the sky world from island 2 on (magnet, fast growth): something new in minutes 3–10,
   // where the Poki data showed most players stopping
-  if ((S.w >= 1 || S.zone >= 1) && started && S.time > S.orbT && !orbs.length) {
-    S.orbT = S.time + (S.w ? rand(38, 52) : rand(45, 60));
+  const skyPw = AB === 'b' && S.built.size >= 5; // v0.13 variant b: magnet and fast growth also drop in the sky, from the 5th build
+  if ((S.w >= 1 || skyPw) && started && S.time > S.orbT && !orbs.length) {
+    S.orbT = S.time + (S.w ? rand(38, 52) : rand(40, 55));
     for (let i = 0; i < 40; i++) {
       const z = ZONES[pick(zonesOpen())], a = rand(0, TAU), rr = Math.sqrt(Math.random()) * 0.7;
       const x = z.cx + Math.cos(a) * z.rx * rr, y = z.cy + Math.sin(a) * z.ry * rr, dd = d2(x, y, P.x, P.y);
@@ -1735,7 +1738,7 @@ function currentGoal() {
 
 // v0.11: the rewarded build offer shows while saving up for a build that is 30–90% paid, after the opening, at most every 2.5 min
 let rwNext = 0;
-const buildNowOk = g => pokiLive && g && g.pad && g.prog !== undefined && g.prog >= 0.3 && g.prog < 0.9 && S.built.size >= 4 && S.time >= rwNext && !modal && !trans;
+const buildNowOk = g => false && pokiLive && g && g.pad && g.prog !== undefined && g.prog >= 0.3 && g.prog < 0.9 && S.built.size >= 4 && S.time >= rwNext && !modal && !trans;
 
 // ---------- rendering: world
 function render() {
@@ -3152,7 +3155,7 @@ function drawModal() {
       if (!owned) return; S.hat = S.hat + 1 >= owned ? -1 : S.hat + 1; save(); ev('settings', 'hat', S.hat >= 0 ? HATS[S.hat].id : 'none');
     }, { size: 24 * u });
     modal.def = () => resumeFromPause();
-    txt('BirdBloom v' + VERSION, W / 2, py + ph - 26 * u, 18 * u, 'rgba(38,49,89,0.5)', 'center', null);
+    txt('BirdBloom v' + VERSION + AB, W / 2, py + ph - 26 * u, 18 * u, 'rgba(38,49,89,0.5)', 'center', null);
   } else if (modal.type === 'boost') {
     ctx.save(); ctx.translate(W / 2, py + 120 * u); const s = 1 + Math.sin(time * 4) * 0.05; ctx.scale(s, s);
     drawCoin(-34 * u, 0, 34 * u); drawCoin(34 * u, 0, 34 * u); txt('x2', 0, 44 * u, 44 * u, '#ffe36b'); ctx.restore();
